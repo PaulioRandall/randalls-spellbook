@@ -1,13 +1,9 @@
 package sourcery
 
 import (
-	"net/http"
+	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery2/events"
+	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery2/messages"
 )
-
-// TODO
-//
-//	- Panic when http handlers are added when the system
-//		is running.
 
 type application struct {
 	// Config
@@ -16,19 +12,12 @@ type application struct {
 	width  int
 	height int
 
-	// Handlers
-	httpHandlers   map[string]http.Handler
-	msgHandlers    map[string]MessageHandler
-	eventListeners map[eventListenerKey]eventListenerValue
-
 	// Runtime
-	running         bool
-	doneChan        chan bool
-	eventQueue      chan Event
-	eventErrorQueue chan Event
-}
+	running bool
 
-var app = makeApplication()
+	messageBus  *messages.MessageBus
+	eventSystem *events.EventBus
+}
 
 func makeApplication() application {
 	return application{
@@ -38,15 +27,60 @@ func makeApplication() application {
 		width:  800,
 		height: 600,
 
-		// Handlers
-		httpHandlers:   map[string]http.Handler{},
-		msgHandlers:    map[string]MessageHandler{},
-		eventListeners: map[eventListenerKey]eventListenerValue{},
-
 		// Runtime
-		running:         false,
-		doneChan:        make(chan bool),
-		eventQueue:      make(chan Event, 8),
-		eventErrorQueue: make(chan Event, 4),
+		running: false,
+
+		messageBus:  messages.NewMessageBus(),
+		eventSystem: events.NewEventBus(),
 	}
+}
+
+// --- Message Bus ---
+
+type Message = messages.Message
+type MessageHandler = messages.MessageHandler
+
+func (a *application) Receive(address string, handler MessageHandler) {
+	a.messageBus.Receive(address, handler)
+}
+
+func (a *application) Resign(address string) {
+	a.messageBus.Resign(address)
+}
+
+func (a *application) Query(address string, args ...any) (any, error) {
+	return a.messageBus.Query(address, args...)
+}
+
+func (a *application) Send(address string, args ...any) {
+	a.messageBus.Send(address, args...)
+}
+
+// --- Event System ---
+
+type Event = events.Event
+type EventListener = events.EventListener
+
+func EventArg[T any](ev Event, idx int) (T, bool) {
+	return events.EventArg[T](ev, idx)
+}
+
+func (a *application) SetEventQueueSize(size int) {
+	a.eventSystem.SetQueueSize(size)
+}
+
+func (a *application) On(nameSpace, eventType string, listener EventListener) {
+	a.eventSystem.On(nameSpace, eventType, listener)
+}
+
+func (a *application) Once(nameSpace, eventType string, listener EventListener) {
+	a.eventSystem.Once(nameSpace, eventType, listener)
+}
+
+func (a *application) Off(nameSpace, eventType string) {
+	a.eventSystem.Off(nameSpace, eventType)
+}
+
+func (a *application) Post(eventType string, args ...any) {
+	a.eventSystem.Post(eventType, args...)
 }

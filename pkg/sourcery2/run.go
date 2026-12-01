@@ -4,11 +4,11 @@ package sourcery
 // removing all event handlers, message receivers, HTTP
 // handlers, and options. Useful for testing.
 func Reset() {
-	if app.running {
+	if globalApp.running {
 		panic("Application can't be reset while running")
 	}
 
-	app = makeApplication()
+	globalApp = makeApplication()
 }
 
 // Run starts the application and blocks until it exits.
