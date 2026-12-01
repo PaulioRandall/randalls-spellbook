@@ -7,15 +7,16 @@ import (
 )
 
 func Example() {
-	sourcery.WithDebug(true)
-	sourcery.WithTitle("Example App")
-	sourcery.WithSize(800, 600)
+	sourcery.Debug(true)
+	sourcery.Title("Example App")
+	sourcery.Size(800, 600)
 
 	sourcery.On("main", "sourcery:start", onStart)
-	sourcery.On("main", "sourcery:exit", onExit)
+	sourcery.On("main", "sourcery:shutdown", onShutdown)
 	sourcery.On("main", "sourcery:error", onError)
 
-	sourcery.Run()
+	// Blocks until exit.
+	sourcery.Start()
 }
 
 func onError(ev sourcery.Event) {
@@ -27,6 +28,6 @@ func onStart(_ sourcery.Event) {
 	fmt.Println("Application started")
 }
 
-func onExit(_ sourcery.Event) {
-	fmt.Println("Application exiting")
+func onShutdown(_ sourcery.Event) {
+	fmt.Println("Application shut down")
 }

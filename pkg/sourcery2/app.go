@@ -1,8 +1,11 @@
 package sourcery
 
 import (
+	"net/http"
+
 	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery2/events"
 	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery2/messages"
+	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery2/server"
 )
 
 type application struct {
@@ -17,6 +20,7 @@ type application struct {
 
 	messageBus  *messages.MessageBus
 	eventSystem *events.EventBus
+	server      *server.Server
 }
 
 func makeApplication() application {
@@ -32,7 +36,27 @@ func makeApplication() application {
 
 		messageBus:  messages.NewMessageBus(),
 		eventSystem: events.NewEventBus(),
+		server:      server.NewServer(),
 	}
+}
+
+// --- Config ---
+
+// Debug enables or disables debugging.
+func (a *application) Debug(enable bool) {
+	a.debug = enable
+}
+
+// Title sets application title.
+func (a *application) Title(title string) {
+	a.title = title
+}
+
+// Size sets the initial size of the application
+// window.
+func (a *application) Size(width, height int) {
+	a.width = width
+	a.height = height
 }
 
 // --- Message Bus ---
@@ -83,4 +107,41 @@ func (a *application) Off(nameSpace, eventType string) {
 
 func (a *application) Post(eventType string, args ...any) {
 	a.eventSystem.Post(eventType, args...)
+}
+
+// --- Server ---
+
+func (a *application) Handler(path string, handler http.Handler) {
+	a.server.Handler(path, handler)
+}
+
+func (a *application) Handle(path string, handler http.HandlerFunc) {
+	a.server.Handle(path, handler)
+}
+
+func (a *application) HasEndpoints() bool {
+	return a.server.HasEndpoints()
+}
+
+func (a *application) OnServerStart(callback func(addr string)) {
+	a.server.OnStart(callback)
+}
+
+func (a *application) ServerAddress() string {
+	return a.server.Address()
+}
+
+// --- Application ---
+
+// Start starts the application and blocks until it exits.
+// Panic ensues if the application is already running.
+func (a *application) Start() error {
+	// TODO: Copy code from other sourcery package.
+	return nil
+}
+
+// Shutdown terminates the application causing [Start] to
+// return. Does nothing if the application is not running.
+func (a *application) Shutdown() {
+	// TODO
 }
