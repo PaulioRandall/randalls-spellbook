@@ -15,9 +15,9 @@ type Server struct {
 	endpoints map[string]http.Handler
 	started   bool
 	stopped   bool
-	onStart   func(httpUrl string)
+	onStart   func(addr string)
 	listener  net.Listener
-	httpUrl   string
+	addr      string
 	server    *http.Server
 }
 
@@ -85,18 +85,18 @@ func (sv *Server) HasEndpoints() bool {
 }
 
 // OnStart sets the handler to be called just before the
-// server begins serving. The HTTP schemed URL is the only
+// server begins serving. The unschemed address is the only
 // parameter.
-func (sv *Server) OnStart(callback func(httpUrl string)) {
+func (sv *Server) OnStart(callback func(addr string)) {
 	sv.panicIfStarted()
 	sv.onStart = callback
 }
 
-// HttpUrl returns the HTTP schemed URL of the hosted
+// Address returns the unschemed URL of the hosted
 // server.
-func (sv *Server) HttpUrl() string {
-	sv.panicIfStarted()
-	return sv.httpUrl
+func (sv *Server) Address() string {
+	sv.panicIfStopped()
+	return sv.addr
 }
 
 // Start sets up and starts running the server. An error is
@@ -113,11 +113,11 @@ func (sv *Server) Start() (e error) {
 		return
 	}
 
-	sv.httpUrl = "http://" + sv.listener.Addr().(*net.TCPAddr).String()
+	sv.addr = sv.listener.Addr().(*net.TCPAddr).String()
 	sv.server = createHttpServer(sv.endpoints)
 
 	if sv.onStart != nil {
-		sv.onStart(sv.httpUrl)
+		sv.onStart(sv.addr)
 	}
 	sv.server.Serve(sv.listener)
 
@@ -138,7 +138,7 @@ func (sv *Server) Shutdown() error {
 	e := sv.server.Close()
 	sv.server = nil
 	sv.listener = nil
-	sv.httpUrl = ""
+	sv.addr = ""
 
 	return e
 }

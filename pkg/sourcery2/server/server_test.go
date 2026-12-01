@@ -14,49 +14,55 @@ var testHttpHandler = func(w http.ResponseWriter, r *http.Request) {
 func Test_Serve_1(t *testing.T) {
 	// Implicitly tests ServeHandler function too.
 	// Registers http handler.
-	Reset()
+	s := NewServer()
 
-	Serve("/", testHttpHandler)
+	s.Handle("/", testHttpHandler)
 
-	require.Equal(t, 1, len(serverHandlers))
-	_, found := serverHandlers["/"]
+	require.Equal(t, 1, len(s.endpoints))
+	_, found := s.endpoints["/"]
 	require.Equal(t, true, found)
 }
 
 func Test_Serve_2(t *testing.T) {
 	// Implicitly tests ServeHandler function too.
 	// Panics when path used more than once.
-	Reset()
+	s := NewServer()
 
-	Serve("/", testHttpHandler)
+	s.Handle("/", testHttpHandler)
 	require.Panics(t, func() {
-		Serve("/", testHttpHandler)
+		s.Handle("/", testHttpHandler)
 	})
 }
 
 func Test_server_1(t *testing.T) {
 	// Does server workflow work.
-	Reset()
+	sv := NewServer()
 
-	called := false
-	Serve("/", func(w http.ResponseWriter, r *http.Request) {
-		called = true
+	onStartChan := make(chan bool, 1)
+	sv.OnStart(func(url string) {
+		onStartChan <- true
 	})
 
-	e := setupServer()
-	require.NoError(t, e)
+	handlerChan := make(chan bool, 1)
+	sv.Handle("/", func(w http.ResponseWriter, r *http.Request) {
+		handlerChan <- true
+	})
 
-	done := make(chan bool)
+	var e error
+	stoppedChan := make(chan bool, 1)
 	go func() {
-		startServer()
-		done <- true
+		// Blocks until sv.Shutdown unless fails to start
+		e = sv.Start()
+		stoppedChan <- true
 	}()
 
-	_, e = http.Get(serverBaseUrl)
-	require.NoError(t, e)
-	require.Equal(t, true, called)
+	<-onStartChan
+	_, e2 := http.Get("http://" + sv.Address())
+	require.NoError(t, e2)
+	<-handlerChan
 
-	stopServer()
-	<-done
-	destroyServer()
+	sv.Shutdown()
+	<-stoppedChan
+
+	require.NoError(t, e)
 }
