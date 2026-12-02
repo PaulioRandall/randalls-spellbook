@@ -55,10 +55,6 @@ func Post(address string, args ...any) {
 
 // --- Event System ---
 
-func PostBuffer(size int) {
-	globalApp.PostBuffer(size)
-}
-
 func On(nameSpace, eventType string, listener EventListener) {
 	globalApp.On(nameSpace, eventType, listener)
 }

@@ -41,7 +41,7 @@ func makeApplication() application {
 		done:    make(chan bool),
 
 		messageBus:  messages.NewMessageBus(),
-		eventSystem: events.NewEventBus(),
+		eventSystem: events.NewEventBus(32),
 
 		serverConfig: server.NewServerConfig(),
 		server:       nil,
@@ -93,10 +93,6 @@ func (a *application) Post(address string, args ...any) {
 
 type Event = events.Event
 type EventListener = events.EventListener
-
-func (a *application) PostBuffer(size int) {
-	a.eventSystem.SetQueueSize(size)
-}
 
 func (a *application) On(nameSpace, eventType string, listener EventListener) {
 	a.eventSystem.On(nameSpace, eventType, listener)
