@@ -16,14 +16,16 @@ func Example() {
 	sourcery.On("main", "sourcery:error", onError)
 
 	sourcery.Respond("main", func(msg sourcery.Message) (any, error) {
-		go sourcery.Shutdown()
+		go sourcery.Terminate()
 		return nil, nil
 	})
 
 	// Blocks until exit.
-	go sourcery.Start()
+	go sourcery.Run()
 
 	sourcery.Request("main")
+
+	sourcery.WaitForTermination()
 }
 
 func onError(ev sourcery.Event) {

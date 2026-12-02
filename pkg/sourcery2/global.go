@@ -93,18 +93,26 @@ func ServerAddress() string {
 	return globalApp.ServerAddress()
 }
 
-// --- Application ---
-
-// Start starts the global application and blocks until it
-// exits. Panic ensues if the global application is already
-// running.
-func Start() error {
-	return globalApp.Start()
+func ServerError() error {
+	return globalApp.ServerError()
 }
 
-// Shutdown terminates the global application causing
-// [Start] to return. Does nothing if the global
+// --- Application ---
+
+// Run starts the global application and blocks until it
+// exits. Panic ensues if the global application is already
+// running.
+func Run() {
+	globalApp.Run()
+}
+
+// Terminate terminates the global application causing
+// [Run] to return. Does nothing if the global
 // application is not running.
-func Shutdown() {
-	globalApp.Shutdown()
+func Terminate() {
+	globalApp.Terminate()
+}
+
+func WaitForTermination() {
+	globalApp.WaitForTermination()
 }

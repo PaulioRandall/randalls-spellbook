@@ -17,10 +17,15 @@ type application struct {
 
 	// Runtime
 	running bool
+	done    chan bool
 
 	messageBus  *messages.MessageBus
 	eventSystem *events.EventBus
-	server      *server.Server
+
+	serverConfig *server.ServerConfig
+	server       *server.Server
+	serverErr    error
+	serverDone   chan bool
 }
 
 func makeApplication() application {
@@ -33,10 +38,14 @@ func makeApplication() application {
 
 		// Runtime
 		running: false,
+		done:    make(chan bool),
 
 		messageBus:  messages.NewMessageBus(),
 		eventSystem: events.NewEventBus(),
-		server:      server.NewServer(),
+
+		serverConfig: server.NewServerConfig(),
+		server:       nil,
+		serverDone:   make(chan bool),
 	}
 }
 
@@ -108,32 +117,68 @@ func (a *application) Emit(eventType string, args ...any) {
 // --- Server ---
 
 func (a *application) Handle(path string, handler http.Handler) {
-	a.server.Handle(path, handler)
+	a.serverConfig.Handle(path, handler)
 }
 
 func (a *application) HandleFunc(path string, handler http.HandlerFunc) {
-	a.server.HandleFunc(path, handler)
+	a.serverConfig.HandleFunc(path, handler)
 }
 
 func (a *application) Handlers() map[string]http.Handler {
-	return a.server.Handlers()
+	return a.serverConfig.Handlers()
 }
 
 func (a *application) ServerAddress() string {
 	return a.server.Address()
 }
 
-// --- Application ---
-
-// Start starts the application and blocks until it exits.
-// Panic ensues if the application is already running.
-func (a *application) Start() error {
-	// TODO: Copy code from other sourcery package.
-	return nil
+func (a *application) ServerError() error {
+	return a.serverErr
 }
 
-// Shutdown terminates the application causing [Start] to
+// --- Application ---
+
+// Run starts the application and blocks until it exits.
+// Panic ensues if the application is already running.
+func (a *application) Run() {
+	go a.startServer()
+
+	// ---------------------------
+	// TODO: Run webview and block
+	// ---------------------------
+
+	a.stopServer()
+
+	<-a.serverDone
+
+	close(a.done)
+}
+
+func (a *application) startServer() {
+	a.server, a.serverErr = a.serverConfig.NewServer()
+	if a.serverErr != nil {
+		return
+	}
+
+	// Blocks until server is terminated or fails to start.
+	a.serverErr = a.server.Run()
+
+	close(a.serverDone)
+}
+
+func (a *application) stopServer() {
+	a.serverErr = a.server.Terminate()
+	a.server = nil
+}
+
+// Terminate terminates the application causing [Start] to
 // return. Does nothing if the application is not running.
-func (a *application) Shutdown() {
+func (a *application) Terminate() {
 	// TODO
+}
+
+// WaitForTermination waits until the application is
+// terminated and has finished cleaning up.
+func (a *application) WaitForTermination() {
+	<-a.done
 }
