@@ -9,10 +9,9 @@ var globalApp = makeApplication()
 // --- Config ---
 
 // Reset resets the global application to its initial empty
-// state removing all event handlers, message receivers,
-// HTTP handlers, and other options. Panic ensues if the
-// global application is currently running.
-func (a *application) Reset() {
+// state. Panic ensues if the global application is
+// currently running.
+func Reset() {
 	if globalApp.running {
 		panic("Application can't be reset while running")
 	}
@@ -21,8 +20,8 @@ func (a *application) Reset() {
 }
 
 // Debug enables or disables debugging.
-func Debug(enable bool) {
-	globalApp.Debug(enable)
+func Debug() {
+	globalApp.Debug()
 }
 
 // Title sets application title.
@@ -38,26 +37,26 @@ func Size(width, height int) {
 
 // --- Message Bus ---
 
-func Receive(address string, handler MessageHandler) {
-	globalApp.Receive(address, handler)
+func Respond(address string, handler MessageHandler) {
+	globalApp.Respond(address, handler)
 }
 
 func Resign(address string) {
 	globalApp.Resign(address)
 }
 
-func Query(address string, args ...any) (any, error) {
-	return globalApp.Query(address, args...)
+func Request(address string, args ...any) (any, error) {
+	return globalApp.Request(address, args...)
 }
 
-func Send(address string, args ...any) {
-	globalApp.Send(address, args...)
+func Post(address string, args ...any) {
+	globalApp.Post(address, args...)
 }
 
 // --- Event System ---
 
-func SetEventQueueSize(size int) {
-	globalApp.SetEventQueueSize(size)
+func PostBuffer(size int) {
+	globalApp.PostBuffer(size)
 }
 
 func On(nameSpace, eventType string, listener EventListener) {
@@ -72,26 +71,22 @@ func Off(nameSpace, eventType string) {
 	globalApp.Off(nameSpace, eventType)
 }
 
-func Post(eventType string, args ...any) {
-	globalApp.Post(eventType, args...)
+func Emit(eventType string, args ...any) {
+	globalApp.Emit(eventType, args...)
 }
 
 // --- Server ---
 
-func Handler(path string, handler http.Handler) {
-	globalApp.Handler(path, handler)
-}
-
-func Handle(path string, handler http.HandlerFunc) {
+func Handle(path string, handler http.Handler) {
 	globalApp.Handle(path, handler)
 }
 
-func HasEndpoints() bool {
-	return globalApp.HasEndpoints()
+func HandleFunc(path string, handler http.HandlerFunc) {
+	globalApp.HandleFunc(path, handler)
 }
 
-func OnServerStart(callback func(addr string)) {
-	globalApp.OnServerStart(callback)
+func Handlers() map[string]http.Handler {
+	return globalApp.Handlers()
 }
 
 func ServerAddress() string {

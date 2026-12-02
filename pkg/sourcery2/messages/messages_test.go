@@ -11,26 +11,26 @@ func emptyHandler(_ Message) (any, error) {
 	return nil, nil
 }
 
-func Test_Receive_1(t *testing.T) {
+func Test_Respond_1(t *testing.T) {
 	// Registers message handler.
 
 	mb := NewMessageBus()
 
-	mb.Receive("abc", emptyHandler)
+	mb.Respond("abc", emptyHandler)
 
 	require.Equal(t, 1, len(mb.handlers))
 	_, found := mb.handlers["abc"]
 	require.Equal(t, true, found)
 }
 
-func Test_Receive_2(t *testing.T) {
+func Test_Respond_2(t *testing.T) {
 	// Panics when address used more than once.
 
 	mb := NewMessageBus()
 
-	mb.Receive("abc", emptyHandler)
+	mb.Respond("abc", emptyHandler)
 	require.Panics(t, func() {
-		mb.Receive("abc", emptyHandler)
+		mb.Respond("abc", emptyHandler)
 	})
 }
 
@@ -45,8 +45,8 @@ func Test_Resign_1(t *testing.T) {
 }
 
 /*
-func Test_Query_1(t *testing.T) {
-	// Query for response.
+func Test_Request_1(t *testing.T) {
+	// Request for response.
 
 	mb := NewMessageBus()
 
@@ -56,7 +56,7 @@ func Test_Query_1(t *testing.T) {
 	}
 
 	arg0 := "Hello Joe. Lisa needs braces."
-	result, e := mb.Query("abc", arg0)
+	result, e := mb.Request("abc", arg0)
 	require.NoError(t, e)
 	require.Equal(t, arg0, result)
 }

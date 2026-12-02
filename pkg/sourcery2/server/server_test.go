@@ -16,7 +16,7 @@ func Test_Serve_1(t *testing.T) {
 	// Registers http handler.
 	s := NewServer()
 
-	s.Handle("/", testHttpHandler)
+	s.HandleFunc("/", testHttpHandler)
 
 	require.Equal(t, 1, len(s.endpoints))
 	_, found := s.endpoints["/"]
@@ -28,9 +28,9 @@ func Test_Serve_2(t *testing.T) {
 	// Panics when path used more than once.
 	s := NewServer()
 
-	s.Handle("/", testHttpHandler)
+	s.HandleFunc("/", testHttpHandler)
 	require.Panics(t, func() {
-		s.Handle("/", testHttpHandler)
+		s.HandleFunc("/", testHttpHandler)
 	})
 }
 
@@ -44,7 +44,7 @@ func Test_server_1(t *testing.T) {
 	})
 
 	handlerChan := make(chan bool, 1)
-	sv.Handle("/", func(w http.ResponseWriter, r *http.Request) {
+	sv.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		handlerChan <- true
 	})
 

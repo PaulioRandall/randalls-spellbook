@@ -46,10 +46,10 @@ func (sv *Server) panicIfStopped() {
 	}
 }
 
-// Handler adds a http.Handler as an endpoint to the
+// Handle adds a http.Handler as an endpoint to the
 // server. Panic ensues if the path is already assigned a
 // handler.
-func (sv *Server) Handler(path string, handler http.Handler) {
+func (sv *Server) Handle(path string, handler http.Handler) {
 	sv.panicIfStarted()
 
 	if handler == nil {
@@ -71,17 +71,16 @@ func (sv *Server) Handler(path string, handler http.Handler) {
 	sv.endpoints[path] = handler
 }
 
-// Handle is the same as [Server.Handler] except it accepts
+// HandleFunc is the same as [Server.Handler] except it accepts
 // a http.HandlerFunc instead.
-func (sv *Server) Handle(path string, handler http.HandlerFunc) {
+func (sv *Server) HandleFunc(path string, handler http.HandlerFunc) {
 	sv.panicIfStarted()
-	sv.Handler(path, http.HandlerFunc(handler))
+	sv.Handle(path, http.HandlerFunc(handler))
 }
 
-// HasEndpoints returns true if at least one endpoint has
-// been added.
-func (sv *Server) HasEndpoints() bool {
-	return len(sv.endpoints) > 0
+// Handlers returns a copy of the endpoint map.
+func (sv *Server) Handlers() map[string]http.Handler {
+	return maps.Clone(sv.endpoints)
 }
 
 // OnStart sets the handler to be called just before the

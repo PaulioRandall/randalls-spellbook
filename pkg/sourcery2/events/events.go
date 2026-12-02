@@ -46,25 +46,14 @@ func (ev Event) Type() string {
 // Arg returns the argument at the given index and true.
 // Else nil is retuned with false. Use [EventArg] as a
 // convenience for returning a typed value.
-func (ev Event) Arg(idx int) (any, bool) {
-	if len(ev.args) >= idx {
-		return nil, false
-	}
-	return ev.args[idx], true
-}
-
-// EventArg returns the argument at the given index and
-// true if the event contains an argument, else T's zero
-// value is retuned with false.
-func EventArg[T any](ev Event, idx int) (T, bool) {
+func (ev Event) Arg[T any](idx int) (T, bool) {
 	var zero T
 
-	v, ok := ev.Arg(idx)
-	if !ok {
+	if len(ev.args) >= idx {
 		return zero, false
 	}
 
-	arg, ok := v.(T)
+	arg, ok := ev.args[idx].(T)
 	if !ok {
 		return zero, false
 	}
@@ -110,7 +99,7 @@ func (eb *EventBus) panicIfStopped() {
 }
 
 // SetQueueSize sets the buffer size for the event queue.
-// Default size is 8. If you notice calls to [Post] are
+// Default size is 8. If you notice calls to [Emit] are
 // blocking then try doubling the buffer size, or
 // redesigning your app.
 func (eb *EventBus) SetQueueSize(size int) {
@@ -240,14 +229,14 @@ func (eb *EventBus) Off(nameSpace, eventType string) {
 	}
 }
 
-// Post dispatches an event to all handlers registered to
+// Emit dispatches an event to all handlers registered to
 // the eventType. Nothing happens if there are no handlers
 // registered.
 //
 // The event system should be viewed as an independent
 // system. It should be started on its own Go routine.
 //
-// Calling Post adds a request to the dispatch queue then
+// Calling Emit adds a request to the dispatch queue then
 // returns. The event system will process the queue in its
 // own time dispatching the posted events to all handlers
 // one-by-one. This means if an event handler posts an
@@ -259,7 +248,7 @@ func (eb *EventBus) Off(nameSpace, eventType string) {
 // an 'error' typed event simple recovers, prints the
 // recovery value, then continues on to the next handler.
 // This avoids an infinite panic-recover loop.
-func (eb *EventBus) Post(eventType string, args ...any) {
+func (eb *EventBus) Emit(eventType string, args ...any) {
 	eb.panicIfStopped()
 	eb.queue <- NewEvent(eventType, args...)
 }

@@ -42,9 +42,9 @@ func makeApplication() application {
 
 // --- Config ---
 
-// Debug enables or disables debugging.
-func (a *application) Debug(enable bool) {
-	a.debug = enable
+// Debug enables debug mode.
+func (a *application) Debug() {
+	a.debug = true
 }
 
 // Title sets application title.
@@ -64,20 +64,20 @@ func (a *application) Size(width, height int) {
 type Message = messages.Message
 type MessageHandler = messages.MessageHandler
 
-func (a *application) Receive(address string, handler MessageHandler) {
-	a.messageBus.Receive(address, handler)
+func (a *application) Respond(address string, handler MessageHandler) {
+	a.messageBus.Respond(address, handler)
 }
 
 func (a *application) Resign(address string) {
 	a.messageBus.Resign(address)
 }
 
-func (a *application) Query(address string, args ...any) (any, error) {
-	return a.messageBus.Query(address, args...)
+func (a *application) Request(address string, args ...any) (any, error) {
+	return a.messageBus.Request(address, args...)
 }
 
-func (a *application) Send(address string, args ...any) {
-	a.messageBus.Send(address, args...)
+func (a *application) Post(address string, args ...any) {
+	a.messageBus.Post(address, args...)
 }
 
 // --- Event System ---
@@ -85,11 +85,7 @@ func (a *application) Send(address string, args ...any) {
 type Event = events.Event
 type EventListener = events.EventListener
 
-func EventArg[T any](ev Event, idx int) (T, bool) {
-	return events.EventArg[T](ev, idx)
-}
-
-func (a *application) SetEventQueueSize(size int) {
+func (a *application) PostBuffer(size int) {
 	a.eventSystem.SetQueueSize(size)
 }
 
@@ -105,26 +101,22 @@ func (a *application) Off(nameSpace, eventType string) {
 	a.eventSystem.Off(nameSpace, eventType)
 }
 
-func (a *application) Post(eventType string, args ...any) {
-	a.eventSystem.Post(eventType, args...)
+func (a *application) Emit(eventType string, args ...any) {
+	a.eventSystem.Emit(eventType, args...)
 }
 
 // --- Server ---
 
-func (a *application) Handler(path string, handler http.Handler) {
-	a.server.Handler(path, handler)
-}
-
-func (a *application) Handle(path string, handler http.HandlerFunc) {
+func (a *application) Handle(path string, handler http.Handler) {
 	a.server.Handle(path, handler)
 }
 
-func (a *application) HasEndpoints() bool {
-	return a.server.HasEndpoints()
+func (a *application) HandleFunc(path string, handler http.HandlerFunc) {
+	a.server.HandleFunc(path, handler)
 }
 
-func (a *application) OnServerStart(callback func(addr string)) {
-	a.server.OnStart(callback)
+func (a *application) Handlers() map[string]http.Handler {
+	return a.server.Handlers()
 }
 
 func (a *application) ServerAddress() string {

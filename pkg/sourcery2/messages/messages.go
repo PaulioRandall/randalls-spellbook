@@ -56,9 +56,9 @@ func NewMessageBus() *MessageBus {
 	}
 }
 
-// Receive registers a message handler to an address. Panic
+// Respond registers a message handler to an address. Panic
 // ensues if the address is already taken.
-func (mb *MessageBus) Receive(address string, handler MessageHandler) {
+func (mb *MessageBus) Respond(address string, handler MessageHandler) {
 	if handler == nil {
 		err := fmt.Sprintf(
 			"Message handler can't be nil, address: '%s'",
@@ -84,17 +84,17 @@ func (mb *MessageBus) Resign(address string) {
 	delete(mb.handlers, address)
 }
 
-// Query sends a synchronous message to the addressed
+// Request sends a synchronous message to the addressed
 // message handler and returns the handlers's response.
 // Panic ensues if no handler is registered at the address.
-func (mb *MessageBus) Query(address string, args ...any) (any, error) {
+func (mb *MessageBus) Request(address string, args ...any) (any, error) {
 	// TODO
 	return nil, nil
 }
 
-// Send sends an a synchronous message to the addressed
+// Post sends an a synchronous message to the addressed
 // message handler. Panic ensues if no handler is
 // registered at the address.
-func (mb *MessageBus) Send(address string, args ...any) {
+func (mb *MessageBus) Post(address string, args ...any) {
 	// TODO
 }

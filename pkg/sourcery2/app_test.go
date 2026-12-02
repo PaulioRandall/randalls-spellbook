@@ -10,7 +10,7 @@ func Test_Debug_1(t *testing.T) {
 	// Enables debug mode.
 
 	app := makeApplication()
-	app.Debug(true)
+	app.Debug()
 
 	require.Equal(t, true, app.debug)
 }
