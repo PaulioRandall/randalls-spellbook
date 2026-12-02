@@ -1,4 +1,4 @@
-package server
+package sourcery
 
 import (
 	"context"
@@ -15,8 +15,8 @@ const (
 	stateStopped
 )
 
-// Server is an adapter for a HTTP server.
-type Server struct {
+// server is an adapter for a HTTP server.
+type server struct {
 	state    serverState
 	listener net.Listener
 	server   *http.Server
@@ -24,15 +24,15 @@ type Server struct {
 }
 
 // Address returns the server's shcemeless root URL.
-func (sv *Server) Address() string {
+func (sv *server) Address() string {
 	return sv.addr
 }
 
 // Run starts the server and blocks until terminated.
-// Since [Server] is a single use object, run may only be
+// Since [server] is a single use object, run may only be
 // called once with subsequent calls causing panic; create
 // a new server to run again.
-func (sv *Server) Run() error {
+func (sv *server) Run() error {
 	if sv.state > stateNotStarted {
 		panic("Server already running: " + sv.addr)
 	}
@@ -48,7 +48,7 @@ func (sv *Server) Run() error {
 
 // Terminate performs a an immediate and unapologetic
 // shutdown. Ignored if already shutting down.
-func (sv *Server) Terminate() error {
+func (sv *server) Terminate() error {
 	if sv.state >= stateStopped {
 		return nil
 	}
@@ -59,7 +59,7 @@ func (sv *Server) Terminate() error {
 
 // Shutdown performs a graceful shutdown. Ignored if
 // already shutting down.
-func (sv *Server) Shutdown(ctx context.Context) error {
+func (sv *server) Shutdown(ctx context.Context) error {
 	if sv.state >= stateStopped {
 		return nil
 	}

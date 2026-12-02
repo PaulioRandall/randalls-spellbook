@@ -6,6 +6,20 @@ import (
 	"github.com/PaulioRandall/randalls-spellbook/pkg/sin"
 )
 
+var (
+	// ErrQueryTableInfo occurs when querying table_info
+	// PRAGMA.
+	ErrQueryTableInfo = sin.Template(
+		"Could not query table_info for table '%s'",
+	)
+
+	// ErrScanTableInfo occurs when scanning rows returned
+	// from table_info PRAGMA.
+	ErrScanTableInfo = sin.Template(
+		"Could not scan table_info row %d for table '%s'",
+	)
+)
+
 // TableInfo is a Go representation of table_info within
 // SQLite3. Note that internally generated columns are
 // not returned via table_info PRAGMA. Column ID (cid) is
@@ -44,20 +58,6 @@ type TableInfo struct {
 	// not part of the primary key.
 	PrimaryKey int
 }
-
-var (
-	// ErrQueryTableInfo occurs when querying table_info
-	// PRAGMA.
-	ErrQueryTableInfo = sin.Template(
-		"Could not query table_info for table '%s'",
-	)
-
-	// ErrScanTableInfo occurs when scanning rows returned
-	// from table_info PRAGMA.
-	ErrScanTableInfo = sin.Template(
-		"Could not scan table_info row %d for table '%s'",
-	)
-)
 
 // QueryTableInfo queries for and returns the info on all
 // user columns (non-internally generated columns) within

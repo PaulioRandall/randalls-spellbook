@@ -1,4 +1,4 @@
-package events
+package sourcery
 
 import (
 	"testing"
@@ -9,7 +9,7 @@ import (
 func Test_On_1(t *testing.T) {
 	// Registers event listener.
 
-	eb := NewEventBus(16)
+	eb := newEventBus(16)
 	eb.On("bob", "clicked", func(_ Event) {
 		// Meh
 	})
@@ -30,7 +30,7 @@ func Test_On_1(t *testing.T) {
 func Test_On_2(t *testing.T) {
 	// Panics when a key is used more than once.
 
-	eb := NewEventBus(16)
+	eb := newEventBus(16)
 
 	eb.On("bob", "clicked", nil)
 	require.Panics(t, func() {
@@ -41,7 +41,7 @@ func Test_On_2(t *testing.T) {
 func Test_Once_1(t *testing.T) {
 	// Registers event listener.
 
-	eb := NewEventBus(16)
+	eb := newEventBus(16)
 
 	eb.Once("bob", "clicked", func(_ Event) {
 		// Meh
@@ -63,7 +63,7 @@ func Test_Once_1(t *testing.T) {
 func Test_Off_1(t *testing.T) {
 	// Removes event listener.
 
-	eb := NewEventBus(16)
+	eb := newEventBus(16)
 
 	key := listenerKey{
 		nameSpace: "bob",
@@ -78,7 +78,7 @@ func Test_Off_1(t *testing.T) {
 func Test_Off_2(t *testing.T) {
 	// Removes event listeners by name space.
 
-	eb := NewEventBus(16)
+	eb := newEventBus(16)
 
 	key1 := listenerKey{
 		nameSpace: "bob",
@@ -99,7 +99,7 @@ func Test_Off_2(t *testing.T) {
 func Test_Off_3(t *testing.T) {
 	// Removes event listeners by event type.
 
-	eb := NewEventBus(16)
+	eb := newEventBus(16)
 
 	key1 := listenerKey{
 		nameSpace: "bob",

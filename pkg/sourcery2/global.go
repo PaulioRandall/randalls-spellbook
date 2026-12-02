@@ -4,49 +4,64 @@ import (
 	"net/http"
 )
 
-var globalApp = makeApplication()
+var globalApp = NewApp()
 
 // --- Config ---
 
-// Reset resets the global application to its initial empty
-// state. Panic ensues if the global application is
-// currently running.
-func Reset() {
-	if globalApp.running {
-		panic("Application can't be reset while running")
+// Watch enables debug mode.
+func Watch() {
+	globalApp.Watch()
+}
+
+// WindowTitle sets application window title.
+func WindowTitle(title string) {
+	globalApp.WindowTitle(title)
+}
+
+// WindowSize sets the initial size of the application
+// window.
+func WindowSize(width, height int) {
+	globalApp.WindowSize(width, height)
+}
+
+func Wipe() {
+	if globalApp.started {
+		panic("Can't do that after global app has started")
 	}
 
-	globalApp = makeApplication()
+	globalApp = NewApp()
 }
 
-// Debug enables or disables debugging.
-func Debug() {
-	globalApp.Debug()
+// Launch starts the global application and blocks until it
+// exits. Panic ensues if the global application is already
+// running.
+func Launch() {
+	globalApp.Launch()
 }
 
-// Title sets application title.
-func Title(title string) {
-	globalApp.Title(title)
+// Liberate terminates the global application causing
+// [Launch] to return. Does nothing if the global
+// application is not running.
+func Liberate() {
+	globalApp.Liberate()
 }
 
-// Size sets the initial size of the application
-// window.
-func Size(width, height int) {
-	globalApp.Size(width, height)
+func LayLow() {
+	globalApp.LayLow()
 }
 
 // --- Message Bus ---
 
-func Respond(address string, handler MessageHandler) {
-	globalApp.Respond(address, handler)
+func Preply(address string, handler MessageHandler) {
+	globalApp.Preply(address, handler)
 }
 
-func Resign(address string) {
-	globalApp.Resign(address)
+func Purify(address string) {
+	globalApp.Purify(address)
 }
 
-func Request(address string, args ...any) (any, error) {
-	return globalApp.Request(address, args...)
+func Pend(address string, args ...any) (any, error) {
+	return globalApp.Pend(address, args...)
 }
 
 func Post(address string, args ...any) {
@@ -73,16 +88,16 @@ func Emit(eventType string, args ...any) {
 
 // --- Server ---
 
-func Handle(path string, handler http.Handler) {
-	globalApp.Handle(path, handler)
+func Serve(path string, handler http.Handler) {
+	globalApp.Serve(path, handler)
 }
 
-func HandleFunc(path string, handler http.HandlerFunc) {
-	globalApp.HandleFunc(path, handler)
+func ServeFunc(path string, handler http.HandlerFunc) {
+	globalApp.ServeFunc(path, handler)
 }
 
-func Handlers() map[string]http.Handler {
-	return globalApp.Handlers()
+func Servers() map[string]http.Handler {
+	return globalApp.Servers()
 }
 
 func ServerAddress() string {
@@ -91,24 +106,4 @@ func ServerAddress() string {
 
 func ServerError() error {
 	return globalApp.ServerError()
-}
-
-// --- Application ---
-
-// Run starts the global application and blocks until it
-// exits. Panic ensues if the global application is already
-// running.
-func Run() {
-	globalApp.Run()
-}
-
-// Terminate terminates the global application causing
-// [Run] to return. Does nothing if the global
-// application is not running.
-func Terminate() {
-	globalApp.Terminate()
-}
-
-func WaitForTermination() {
-	globalApp.WaitForTermination()
 }

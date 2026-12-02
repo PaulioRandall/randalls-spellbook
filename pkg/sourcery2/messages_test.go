@@ -1,4 +1,4 @@
-package messages
+package sourcery
 
 import (
 	"testing"
@@ -11,44 +11,44 @@ func emptyHandler(_ Message) (any, error) {
 	return nil, nil
 }
 
-func Test_Respond_1(t *testing.T) {
+func Test_Preply_1(t *testing.T) {
 	// Registers message handler.
 
-	mb := NewMessageBus()
+	mb := newMessageBus()
 
-	mb.Respond("abc", emptyHandler)
+	mb.Preply("abc", emptyHandler)
 
 	require.Equal(t, 1, len(mb.handlers))
 	_, found := mb.handlers["abc"]
 	require.Equal(t, true, found)
 }
 
-func Test_Respond_2(t *testing.T) {
+func Test_Preply_2(t *testing.T) {
 	// Panics when address used more than once.
 
-	mb := NewMessageBus()
+	mb := newMessageBus()
 
-	mb.Respond("abc", emptyHandler)
+	mb.Preply("abc", emptyHandler)
 	require.Panics(t, func() {
-		mb.Respond("abc", emptyHandler)
+		mb.Preply("abc", emptyHandler)
 	})
 }
 
-func Test_Resign_1(t *testing.T) {
+func Test_Purify_1(t *testing.T) {
 	// Registers message handler.
 
-	mb := NewMessageBus()
+	mb := newMessageBus()
 
 	mb.handlers["abc"] = emptyHandler
-	mb.Resign("abc")
+	mb.Purify("abc")
 	require.Equal(t, 0, len(mb.handlers))
 }
 
 /*
 func Test_Request_1(t *testing.T) {
-	// Request for response.
+	// Pend for response.
 
-	mb := NewMessageBus()
+	mb := newMessageBus()
 
 	mb.handlers["abc"] = func(msg Message) (any, error) {
 		r, _ := msg.Arg[string](0)
@@ -56,7 +56,7 @@ func Test_Request_1(t *testing.T) {
 	}
 
 	arg0 := "Hello Joe. Lisa needs braces."
-	result, e := mb.Request("abc", arg0)
+	result, e := mb.Pend("abc", arg0)
 	require.NoError(t, e)
 	require.Equal(t, arg0, result)
 }

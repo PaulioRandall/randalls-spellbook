@@ -2,13 +2,9 @@ package sourcery
 
 import (
 	"net/http"
-
-	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery2/events"
-	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery2/messages"
-	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery2/server"
 )
 
-type application struct {
+type App struct {
 	// Config
 	debug  bool
 	title  string
@@ -16,20 +12,20 @@ type application struct {
 	height int
 
 	// Runtime
-	running bool
+	started bool
 	done    chan bool
 
-	messageBus  *messages.MessageBus
-	eventSystem *events.EventBus
+	messageBus *messageBus
+	eventBus   *eventBus
 
-	serverConfig *server.ServerConfig
-	server       *server.Server
+	serverConfig *serverConfig
+	server       *server
 	serverErr    error
 	serverDone   chan bool
 }
 
-func makeApplication() application {
-	return application{
+func NewApp() App {
+	return App{
 		// Options
 		debug:  false,
 		title:  "Technotelicomnicon",
@@ -37,13 +33,13 @@ func makeApplication() application {
 		height: 600,
 
 		// Runtime
-		running: false,
+		started: false,
 		done:    make(chan bool),
 
-		messageBus:  messages.NewMessageBus(),
-		eventSystem: events.NewEventBus(32),
+		messageBus: newMessageBus(),
+		eventBus:   newEventBus(32),
 
-		serverConfig: server.NewServerConfig(),
+		serverConfig: newServerConfig(),
 		server:       nil,
 		serverDone:   make(chan bool),
 	}
@@ -51,92 +47,88 @@ func makeApplication() application {
 
 // --- Config ---
 
-// Debug enables debug mode.
-func (a *application) Debug() {
+// Watch enables debug mode.
+func (a *App) Watch() {
 	a.debug = true
 }
 
-// Title sets application title.
-func (a *application) Title(title string) {
+// WindowTitle sets application title.
+func (a *App) WindowTitle(title string) {
 	a.title = title
 }
 
-// Size sets the initial size of the application
+// WindowSize sets the initial size of the application
 // window.
-func (a *application) Size(width, height int) {
+func (a *App) WindowSize(width, height int) {
 	a.width = width
 	a.height = height
 }
 
 // --- Message Bus ---
 
-type Message = messages.Message
-type MessageHandler = messages.MessageHandler
-
-func (a *application) Respond(address string, handler MessageHandler) {
-	a.messageBus.Respond(address, handler)
+func (a *App) Preply(address string, handler MessageHandler) {
+	a.messageBus.Preply(address, handler)
 }
 
-func (a *application) Resign(address string) {
-	a.messageBus.Resign(address)
+func (a *App) Purify(address string) {
+	a.messageBus.Purify(address)
 }
 
-func (a *application) Request(address string, args ...any) (any, error) {
-	return a.messageBus.Request(address, args...)
+func (a *App) Pend(address string, args ...any) (any, error) {
+	return a.messageBus.Pend(address, args...)
 }
 
-func (a *application) Post(address string, args ...any) {
+func (a *App) Post(address string, args ...any) {
 	a.messageBus.Post(address, args...)
 }
 
 // --- Event System ---
 
-type Event = events.Event
-type EventListener = events.EventListener
-
-func (a *application) On(nameSpace, eventType string, listener EventListener) {
-	a.eventSystem.On(nameSpace, eventType, listener)
+func (a *App) On(nameSpace, eventType string, listener EventListener) {
+	a.eventBus.On(nameSpace, eventType, listener)
 }
 
-func (a *application) Once(nameSpace, eventType string, listener EventListener) {
-	a.eventSystem.Once(nameSpace, eventType, listener)
+func (a *App) Once(nameSpace, eventType string, listener EventListener) {
+	a.eventBus.Once(nameSpace, eventType, listener)
 }
 
-func (a *application) Off(nameSpace, eventType string) {
-	a.eventSystem.Off(nameSpace, eventType)
+func (a *App) Off(nameSpace, eventType string) {
+	a.eventBus.Off(nameSpace, eventType)
 }
 
-func (a *application) Emit(eventType string, args ...any) {
-	a.eventSystem.Emit(eventType, args...)
+func (a *App) Emit(eventType string, args ...any) {
+	a.eventBus.Emit(eventType, args...)
 }
 
 // --- Server ---
 
-func (a *application) Handle(path string, handler http.Handler) {
-	a.serverConfig.Handle(path, handler)
+func (a *App) Serve(path string, handler http.Handler) {
+	a.serverConfig.Serve(path, handler)
 }
 
-func (a *application) HandleFunc(path string, handler http.HandlerFunc) {
-	a.serverConfig.HandleFunc(path, handler)
+func (a *App) ServeFunc(path string, handler http.HandlerFunc) {
+	a.serverConfig.ServeFunc(path, handler)
 }
 
-func (a *application) Handlers() map[string]http.Handler {
-	return a.serverConfig.Handlers()
+func (a *App) Servers() map[string]http.Handler {
+	return a.serverConfig.Servers()
 }
 
-func (a *application) ServerAddress() string {
+func (a *App) ServerAddress() string {
 	return a.server.Address()
 }
 
-func (a *application) ServerError() error {
+func (a *App) ServerError() error {
 	return a.serverErr
 }
 
 // --- Application ---
 
-// Run starts the application and blocks until it exits.
+// Launch starts the application and blocks until it exits.
 // Panic ensues if the application is already running.
-func (a *application) Run() {
+func (a *App) Launch() {
+	a.started = true
+
 	go a.startServer()
 
 	// ---------------------------
@@ -150,7 +142,7 @@ func (a *application) Run() {
 	close(a.done)
 }
 
-func (a *application) startServer() {
+func (a *App) startServer() {
 	a.server, a.serverErr = a.serverConfig.NewServer()
 	if a.serverErr != nil {
 		return
@@ -162,19 +154,19 @@ func (a *application) startServer() {
 	close(a.serverDone)
 }
 
-func (a *application) stopServer() {
+func (a *App) stopServer() {
 	a.serverErr = a.server.Terminate()
 	a.server = nil
 }
 
-// Terminate terminates the application causing [Start] to
+// Liberate terminates the application causing [Launch] to
 // return. Does nothing if the application is not running.
-func (a *application) Terminate() {
+func (a *App) Liberate() {
 	// TODO
 }
 
-// WaitForTermination waits until the application is
-// terminated and has finished cleaning up.
-func (a *application) WaitForTermination() {
+// LayLow waits until the application is terminated and
+// has finished cleaning up before exiting.
+func (a *App) LayLow() {
 	<-a.done
 }

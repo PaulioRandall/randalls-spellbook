@@ -1,4 +1,4 @@
-package server
+package sourcery
 
 import (
 	"maps"
@@ -7,22 +7,21 @@ import (
 	"time"
 )
 
-// ServerConfig is a builder for creater a [Server].
-type ServerConfig struct {
+type serverConfig struct {
 	endpoints map[string]http.Handler
 }
 
-// NewServerConfig returns a new empty server config.
-func NewServerConfig() *ServerConfig {
-	return &ServerConfig{
+// newServerConfig returns a new empty server config.
+func newServerConfig() *serverConfig {
+	return &serverConfig{
 		endpoints: map[string]http.Handler{},
 	}
 }
 
-// Handle adds a http.Handler as an endpoint to the
+// Serve adds a http.Handler as an endpoint to the
 // server. Panic ensues if the path is already assigned a
 // handler.
-func (svc *ServerConfig) Handle(path string, handler http.Handler) {
+func (svc *serverConfig) Serve(path string, handler http.Handler) {
 	if handler == nil {
 		panic("HTTP handler is nil: " + path)
 	}
@@ -34,26 +33,23 @@ func (svc *ServerConfig) Handle(path string, handler http.Handler) {
 	svc.endpoints[path] = handler
 }
 
-// HandleFunc passes handler to [Server.Handle] as a
-// http.HandlerFunc instead.
-func (svc *ServerConfig) HandleFunc(path string, handler http.HandlerFunc) {
-	svc.Handle(path, http.HandlerFunc(handler))
+func (svc *serverConfig) ServeFunc(path string, handler http.HandlerFunc) {
+	svc.Serve(path, http.HandlerFunc(handler))
 }
 
-// Handlers returns a copy of the endpoint map.
-func (svc *ServerConfig) Handlers() map[string]http.Handler {
+func (svc *serverConfig) Servers() map[string]http.Handler {
 	return maps.Clone(svc.endpoints)
 }
 
 // NewServer returns a new server.
-func (svc *ServerConfig) NewServer() (*Server, error) {
+func (svc *serverConfig) NewServer() (*server, error) {
 	// Create listener on a random loopback port.
 	listener, e := net.Listen("tcp4", "127.0.0.1:0")
 	if e != nil {
 		return nil, e
 	}
 
-	sv := Server{
+	sv := server{
 		listener: listener,
 		server:   svc.createHttpServer(),
 		addr:     listener.Addr().(*net.TCPAddr).String(),
@@ -62,7 +58,7 @@ func (svc *ServerConfig) NewServer() (*Server, error) {
 	return &sv, nil
 }
 
-func (svc *ServerConfig) createHttpServer() *http.Server {
+func (svc *serverConfig) createHttpServer() *http.Server {
 	mux := http.NewServeMux()
 
 	for path, handler := range maps.Clone(svc.endpoints) {

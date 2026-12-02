@@ -1,4 +1,4 @@
-package server
+package sourcery
 
 import (
 	"net/http"
@@ -14,9 +14,9 @@ var testHttpHandler = func(w http.ResponseWriter, r *http.Request) {
 func Test_Serve_1(t *testing.T) {
 	// Implicitly tests ServeHandler function too.
 	// Registers http handler.
-	svc := NewServerConfig()
+	svc := newServerConfig()
 
-	svc.HandleFunc("/", testHttpHandler)
+	svc.ServeFunc("/", testHttpHandler)
 
 	require.Equal(t, 1, len(svc.endpoints))
 	_, found := svc.endpoints["/"]
@@ -26,19 +26,19 @@ func Test_Serve_1(t *testing.T) {
 func Test_Serve_2(t *testing.T) {
 	// Implicitly tests ServeHandler function too.
 	// Panics when path used more than once.
-	svc := NewServerConfig()
+	svc := newServerConfig()
 
-	svc.HandleFunc("/", testHttpHandler)
+	svc.ServeFunc("/", testHttpHandler)
 	require.Panics(t, func() {
-		svc.HandleFunc("/", testHttpHandler)
+		svc.ServeFunc("/", testHttpHandler)
 	})
 }
 
 func Test_server_1(t *testing.T) {
 	// Does server workflow work.
 
-	svc := NewServerConfig()
-	svc.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+	svc := newServerConfig()
+	svc.ServeFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		// Meh
 	})
 

@@ -1,4 +1,4 @@
-package events
+package sourcery
 
 import (
 	"fmt"
@@ -25,15 +25,6 @@ type Event struct {
 	args      []any
 }
 
-// NewEvent creates a event with the given type and
-// arguments.
-func NewEvent(eventType string, args ...any) Event {
-	return Event{
-		eventType,
-		args,
-	}
-}
-
 // Type returns the event's type.
 func (ev Event) Type() string {
 	return ev.eventType
@@ -57,17 +48,17 @@ func (ev Event) Arg[T any](idx int) (T, bool) {
 	return arg, true
 }
 
-// EventBus provides management of events.
-type EventBus struct {
+// eventBus provides management of events.
+type eventBus struct {
 	listeners map[listenerKey]listenerValue
 	done      chan bool
 	queue     chan Event
 }
 
-// NewEventBus returns a new event bus with the specified
+// newEventBus returns a new event bus with the specified
 // event queue channel size.
-func NewEventBus(queueSize int) *EventBus {
-	return &EventBus{
+func newEventBus(queueSize int) *eventBus {
+	return &eventBus{
 		listeners: map[listenerKey]listenerValue{},
 		done:      make(chan bool),
 		queue:     make(chan Event, queueSize),
@@ -78,17 +69,17 @@ func NewEventBus(queueSize int) *EventBus {
 // and eventType. Panic ensues if either nameSpace or
 // eventType is empty or the combination of
 // nameSpace and eventType is already assigned.
-func (eb *EventBus) On(nameSpace, eventType string, listener EventListener) {
+func (eb *eventBus) On(nameSpace, eventType string, listener EventListener) {
 	eb.onEvent(nameSpace, eventType, listener, false)
 }
 
 // Once is the same as [On] except the listener is removed
 // after the first dispatch, i.e. called only once.
-func (eb *EventBus) Once(nameSpace, eventType string, listener EventListener) {
+func (eb *eventBus) Once(nameSpace, eventType string, listener EventListener) {
 	eb.onEvent(nameSpace, eventType, listener, true)
 }
 
-func (eb *EventBus) onEvent(
+func (eb *eventBus) onEvent(
 	nameSpace, eventType string,
 	listener EventListener,
 	once bool,
@@ -123,7 +114,7 @@ func (eb *EventBus) onEvent(
 
 // Off unregisters the listener with the specified
 // nameSpace and eventType combination.
-func (eb *EventBus) Off(nameSpace, eventType string) {
+func (eb *eventBus) Off(nameSpace, eventType string) {
 	if nameSpace == "" && eventType == "" {
 		// Remove all entries.
 		clear(eb.listeners)
@@ -176,13 +167,16 @@ func (eb *EventBus) Off(nameSpace, eventType string) {
 // an 'error' typed event simple recovers, prints the
 // recovery value, then continues on to the next handler.
 // This avoids an infinite panic-recover loop.
-func (eb *EventBus) Emit(eventType string, args ...any) {
-	eb.queue <- NewEvent(eventType, args...)
+func (eb *eventBus) Emit(eventType string, args ...any) {
+	eb.queue <- Event{
+		eventType,
+		args,
+	}
 }
 
 // Start begins event processing and blocks until it is
 // stopped.
-func (eb *EventBus) Start() {
+func (eb *eventBus) Start() {
 	for {
 		select {
 		case ev := <-eb.queue:
@@ -194,11 +188,11 @@ func (eb *EventBus) Start() {
 }
 
 // Stop stops the processing of events from the queue and
-// causes [EventBus.Start] to exit.
-func (eb *EventBus) Stop() {
+// causes [eventBus.Start] to exit.
+func (eb *eventBus) Stop() {
 	close(eb.done)
 }
 
-func (eb *EventBus) processEvent(ev Event) {
+func (eb *eventBus) processEvent(ev Event) {
 	// TODO
 }

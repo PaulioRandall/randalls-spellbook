@@ -1,10 +1,4 @@
-package messages
-
-import (
-	"fmt"
-)
-
-// TODO: Needs mutex?
+package sourcery
 
 // MessageHandler handles messages. Note that if messages
 type MessageHandler = func(Message) (any, error)
@@ -43,51 +37,41 @@ func (msg Message) Arg[T any](idx int) (T, bool) {
 	return arg, ok
 }
 
-// MessageBus provides addressed communication between
-// agents.
-type MessageBus struct {
+type messageBus struct {
 	handlers map[string]MessageHandler
 }
 
-// NewMessageBus returns a new message bus.
-func NewMessageBus() *MessageBus {
-	return &MessageBus{
+// newMessageBus returns a new message bus.
+func newMessageBus() *messageBus {
+	return &messageBus{
 		handlers: map[string]MessageHandler{},
 	}
 }
 
-// Respond registers a message handler to an address. Panic
-// ensues if the address is already taken.
-func (mb *MessageBus) Respond(address string, handler MessageHandler) {
+// Preply registers a message handler to an address.
+// Panic ensues if the address is already taken.
+func (mb *messageBus) Preply(address string, handler MessageHandler) {
 	if handler == nil {
-		err := fmt.Sprintf(
-			"Message handler can't be nil, address: '%s'",
-			address,
-		)
-		panic(err)
+		panic("Message handler can't be nil, address: " + address)
 	}
 
 	if _, ok := mb.handlers[address]; ok {
-		err := fmt.Sprintf(
-			"Message handler already exists for address '%s'",
-			address,
-		)
-		panic(err)
+		panic("Message handler already exists for address: " + address)
 	}
 
 	mb.handlers[address] = handler
 }
 
-// Resign removes the messsage handler for the specified
+// Purify removes the messsage handler for the specified
 // address.
-func (mb *MessageBus) Resign(address string) {
+func (mb *messageBus) Purify(address string) {
 	delete(mb.handlers, address)
 }
 
-// Request sends a synchronous message to the addressed
+// Pend sends a synchronous message to the addressed
 // message handler and returns the handlers's response.
 // Panic ensues if no handler is registered at the address.
-func (mb *MessageBus) Request(address string, args ...any) (any, error) {
+func (mb *messageBus) Pend(address string, args ...any) (any, error) {
 	// TODO
 	return nil, nil
 }
@@ -95,6 +79,6 @@ func (mb *MessageBus) Request(address string, args ...any) (any, error) {
 // Post sends an a synchronous message to the addressed
 // message handler. Panic ensues if no handler is
 // registered at the address.
-func (mb *MessageBus) Post(address string, args ...any) {
+func (mb *messageBus) Post(address string, args ...any) {
 	// TODO
 }

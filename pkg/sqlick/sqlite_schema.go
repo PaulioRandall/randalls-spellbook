@@ -6,6 +6,27 @@ import (
 	"github.com/PaulioRandall/randalls-spellbook/pkg/sin"
 )
 
+var (
+	// ErrQueryEntity occurs when querying the sqlite_schema
+	// table.
+	ErrQueryEntity = sin.Template(
+		"Could not query sqlite_schema for entity '%s'",
+	)
+
+	// ErrScanningRows occurs when scanning rows returned
+	// from a sqlite_schema select.
+	ErrScanningRows = sin.Template(
+		"Could not scan sqlite_schema row %d for entity '%s'",
+	)
+
+	// ErrEntityNotFound occurs when the requested entity
+	// does not exist within the database's sqlite_schema
+	// table.
+	ErrEntityNotFound = sin.Template(
+		"Entity not found '%s'",
+	)
+)
+
 // SqliteSchema is a Go representation of sqlite_schema
 // within SQLite3. Alternative names for the table include
 // sqlite_master, sqlite_temp_schema, and
@@ -42,27 +63,6 @@ type SqliteSchema struct {
 	// some constraints.
 	Sql string
 }
-
-var (
-	// ErrQueryEntity occurs when querying the sqlite_schema
-	// table.
-	ErrQueryEntity = sin.Template(
-		"Could not query sqlite_schema for entity '%s'",
-	)
-
-	// ErrScanningRows occurs when scanning rows returned
-	// from a sqlite_schema select.
-	ErrScanningRows = sin.Template(
-		"Could not scan sqlite_schema row %d for entity '%s'",
-	)
-
-	// ErrEntityNotFound occurs when the requested entity
-	// does not exist within the database's sqlite_schema
-	// table.
-	ErrEntityNotFound = sin.Template(
-		"Entity not found '%s'",
-	)
-)
 
 // QuerySqliteSchema queries for and returns metadata about
 // the entity where sqlite_schema.name matches the passed

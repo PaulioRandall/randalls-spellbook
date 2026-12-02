@@ -6,12 +6,12 @@ import (
 )
 
 func init() {
-	sourcery.Respond("database:open", dbOpen)
-	sourcery.Respond("database:close", dbClose)
-	sourcery.Respond("database:list", dbList)
-	sourcery.Respond("database:get", dbGet)
-	sourcery.Respond("database:put", dbPut)
-	sourcery.Respond("database:del", dbDel)
+	sourcery.Preply("database:open", dbOpen)
+	sourcery.Preply("database:close", dbClose)
+	sourcery.Preply("database:list", dbList)
+	sourcery.Preply("database:get", dbGet)
+	sourcery.Preply("database:put", dbPut)
+	sourcery.Preply("database:del", dbDel)
 }
 
 var st *stormy.Stormy

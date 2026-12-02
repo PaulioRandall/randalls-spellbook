@@ -6,28 +6,28 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func Test_Debug_1(t *testing.T) {
+func Test_Watch_1(t *testing.T) {
 	// Enables debug mode.
 
-	app := makeApplication()
-	app.Debug()
+	app := NewApp()
+	app.Watch()
 
 	require.Equal(t, true, app.debug)
 }
 
-func Test_Title_1(t *testing.T) {
-	// Sets title.
+func Test_WindowTitle_1(t *testing.T) {
+	// Sets window title.
 
-	app := makeApplication()
-	app.Title("Abc")
+	app := NewApp()
+	app.WindowTitle("Abc")
 	require.Equal(t, "Abc", app.title)
 }
 
-func Test_Size_1(t *testing.T) {
-	// Sets size.
+func Test_WindowSize_1(t *testing.T) {
+	// Sets the window size.
 
-	app := makeApplication()
-	app.Size(10, 20)
+	app := NewApp()
+	app.WindowSize(10, 20)
 
 	require.Equal(t, 10, app.width)
 	require.Equal(t, 20, app.height)
