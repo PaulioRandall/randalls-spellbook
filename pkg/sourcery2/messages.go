@@ -68,17 +68,10 @@ func (mb *messageBus) Purify(address string) {
 	delete(mb.handlers, address)
 }
 
-// Pend sends a synchronous message to the addressed
+// Post sends a synchronous message to the addressed
 // message handler and returns the handlers's response.
 // Panic ensues if no handler is registered at the address.
-func (mb *messageBus) Pend(address string, args ...any) (any, error) {
+func (mb *messageBus) Post(address string, args ...any) (any, error) {
 	// TODO
 	return nil, nil
-}
-
-// Post sends an a synchronous message to the addressed
-// message handler. Panic ensues if no handler is
-// registered at the address.
-func (mb *messageBus) Post(address string, args ...any) {
-	// TODO
 }

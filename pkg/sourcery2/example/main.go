@@ -23,7 +23,7 @@ func Example() {
 	// Blocks until exit.
 	go sourcery.Launch()
 
-	sourcery.Pend("main")
+	sourcery.Post("main")
 
 	sourcery.LayLow()
 }

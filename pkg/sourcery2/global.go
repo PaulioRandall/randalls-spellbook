@@ -60,12 +60,8 @@ func Purify(address string) {
 	globalApp.Purify(address)
 }
 
-func Pend(address string, args ...any) (any, error) {
-	return globalApp.Pend(address, args...)
-}
-
-func Post(address string, args ...any) {
-	globalApp.Post(address, args...)
+func Post(address string, args ...any) (any, error) {
+	return globalApp.Post(address, args...)
 }
 
 // --- Event System ---
