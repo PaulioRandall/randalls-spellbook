@@ -24,12 +24,18 @@ func WindowSize(width, height int) {
 	globalApp.WindowSize(width, height)
 }
 
+// Wipe replaces the global app with a fresh instance.
 func Wipe() {
-	if globalApp.started {
-		panic("Can't do that after global app has started")
+	if globalApp.state == AppStateRunning {
+		panic("Can't do that while global app is running")
 	}
 
 	globalApp = NewApp()
+}
+
+// State returns the state of the global app.
+func State() AppState {
+	return globalApp.State()
 }
 
 // Launch starts the global application and blocks until it
@@ -52,16 +58,16 @@ func LayLow() {
 
 // --- Message Bus ---
 
-func Preply(address string, handler MessageHandler) {
-	globalApp.Preply(address, handler)
+func Respond(address string, handler MessageHandler) {
+	globalApp.Respond(address, handler)
 }
 
-func Purify(address string) {
-	globalApp.Purify(address)
+func Resign(address string) {
+	globalApp.Resign(address)
 }
 
-func Post(address string, args ...any) (any, error) {
-	return globalApp.Post(address, args...)
+func Request(address string, args ...any) (any, error) {
+	return globalApp.Request(address, args...)
 }
 
 // --- Event System ---
@@ -84,22 +90,18 @@ func Emit(eventType string, args ...any) {
 
 // --- Server ---
 
-func Serve(path string, handler http.Handler) {
-	globalApp.Serve(path, handler)
+func Handle(path string, handler http.Handler) {
+	globalApp.Handle(path, handler)
 }
 
-func ServeFunc(path string, handler http.HandlerFunc) {
-	globalApp.ServeFunc(path, handler)
+func HandleFunc(path string, handler http.HandlerFunc) {
+	globalApp.HandleFunc(path, handler)
 }
 
-func Servers() map[string]http.Handler {
-	return globalApp.Servers()
+func Handlers() map[string]http.Handler {
+	return globalApp.Handlers()
 }
 
-func ServerAddress() string {
-	return globalApp.ServerAddress()
-}
-
-func ServerError() error {
-	return globalApp.ServerError()
+func Address() string {
+	return globalApp.Address()
 }

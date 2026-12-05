@@ -48,9 +48,9 @@ func newMessageBus() *messageBus {
 	}
 }
 
-// Preply registers a message handler to an address.
+// Respond registers a message handler to an address.
 // Panic ensues if the address is already taken.
-func (mb *messageBus) Preply(address string, handler MessageHandler) {
+func (mb *messageBus) Respond(address string, handler MessageHandler) {
 	if handler == nil {
 		panic("Message handler can't be nil, address: " + address)
 	}
@@ -62,16 +62,16 @@ func (mb *messageBus) Preply(address string, handler MessageHandler) {
 	mb.handlers[address] = handler
 }
 
-// Purify removes the messsage handler for the specified
+// Resign removes the messsage handler for the specified
 // address.
-func (mb *messageBus) Purify(address string) {
+func (mb *messageBus) Resign(address string) {
 	delete(mb.handlers, address)
 }
 
-// Post sends a synchronous message to the addressed
+// Request sends a synchronous message to the addressed
 // message handler and returns the handlers's response.
 // Panic ensues if no handler is registered at the address.
-func (mb *messageBus) Post(address string, args ...any) (any, error) {
+func (mb *messageBus) Request(address string, args ...any) (any, error) {
 	// TODO
 	return nil, nil
 }

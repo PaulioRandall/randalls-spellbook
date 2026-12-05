@@ -1,10 +1,21 @@
 package sourcery
 
 import (
+	"net"
 	"net/http"
+	"slices"
+	"sync"
 
 	engine "github.com/PaulioRandall/go-webview"
 	_ "github.com/PaulioRandall/go-webview/embedded"
+)
+
+type AppState int
+
+const (
+	AppStateInit AppState = iota
+	AppStateRunning
+	AppStateTerminated
 )
 
 type App struct {
@@ -15,16 +26,20 @@ type App struct {
 	height int
 
 	// Runtime
-	started bool
-	done    chan bool
+	state AppState
+	done  chan bool
+
+	errorMutex sync.Mutex
+	errorList  []error
 
 	messageBus *messageBus
 	eventBus   *eventBus
 
-	serverConfig *serverConfig
-	server       *server
-	serverErr    error
-	serverDone   chan bool
+	serverEndpoints map[string]http.Handler
+	serverListener  net.Listener
+	serverAddress   string
+	server          *http.Server
+	serverDone      chan bool
 
 	webview    engine.WebView
 	webviewErr error
@@ -39,16 +54,31 @@ func NewApp() App {
 		height: 600,
 
 		// Runtime
-		started: false,
-		done:    make(chan bool),
+		state: AppStateInit,
+		done:  make(chan bool),
+
+		errorMutex: sync.Mutex{},
 
 		messageBus: newMessageBus(),
 		eventBus:   newEventBus(32),
 
-		serverConfig: newServerConfig(),
-		server:       nil,
-		serverDone:   make(chan bool),
+		serverEndpoints: map[string]http.Handler{},
+		serverDone:      make(chan bool),
 	}
+}
+
+func (a *App) addError(e error) {
+	if e != nil {
+		a.errorMutex.Lock()
+		defer a.errorMutex.Unlock()
+		a.errorList = append(a.errorList, e)
+	}
+}
+
+func (a *App) Errors() []error {
+	a.errorMutex.Lock()
+	defer a.errorMutex.Unlock()
+	return slices.Clone(a.errorList)
 }
 
 // --- Config ---
@@ -72,16 +102,16 @@ func (a *App) WindowSize(width, height int) {
 
 // --- Message Bus ---
 
-func (a *App) Preply(address string, handler MessageHandler) {
-	a.messageBus.Preply(address, handler)
+func (a *App) Respond(address string, handler MessageHandler) {
+	a.messageBus.Respond(address, handler)
 }
 
-func (a *App) Purify(address string) {
-	a.messageBus.Purify(address)
+func (a *App) Resign(address string) {
+	a.messageBus.Resign(address)
 }
 
-func (a *App) Post(address string, args ...any) (any, error) {
-	return a.messageBus.Post(address, args...)
+func (a *App) Request(address string, args ...any) (any, error) {
+	return a.messageBus.Request(address, args...)
 }
 
 // --- Event System ---
@@ -102,69 +132,38 @@ func (a *App) Emit(eventType string, args ...any) {
 	a.eventBus.Emit(eventType, args...)
 }
 
-// --- Server ---
-
-func (a *App) Serve(path string, handler http.Handler) {
-	a.serverConfig.Serve(path, handler)
-}
-
-func (a *App) ServeFunc(path string, handler http.HandlerFunc) {
-	a.serverConfig.ServeFunc(path, handler)
-}
-
-func (a *App) Servers() map[string]http.Handler {
-	return a.serverConfig.Servers()
-}
-
-func (a *App) ServerAddress() string {
-	return a.server.Address()
-}
-
-func (a *App) ServerError() error {
-	return a.serverErr
-}
-
 // --- Application ---
 
 func (a *App) WebViewError() error {
 	return a.webviewErr
 }
 
+func (a *App) State() AppState {
+	return a.state
+}
+
 // Launch starts the application and blocks until it exits.
 // Panic ensues if the application is already running.
 func (a *App) Launch() {
-	a.started = true
+	a.state = AppStateRunning
+
 	defer func() {
 		close(a.done)
 	}()
 
-	defer a.cleanUpServer()
-	go a.startServer()
+	a.setupServer()
+	defer a.terminateServer()
 
-	defer a.cleanUpWebview()
-	a.startWebview()
-}
-
-func (a *App) startServer() {
-	a.server, a.serverErr = a.serverConfig.NewServer()
-	if a.serverErr != nil {
+	if len(a.errorList) > 0 {
 		return
 	}
 
-	// Blocks until server is terminated or fails to start.
-	a.serverErr = a.server.Run()
+	go a.runServer()
 
-	close(a.serverDone)
-}
+	defer a.cleanUpWebview()
+	a.startWebview()
 
-func (a *App) cleanUpServer() {
-	e := a.server.Terminate()
-	if e != nil && a.serverErr == nil {
-		a.serverErr = e
-	}
-
-	a.server = nil
-	<-a.serverDone
+	a.state = AppStateTerminated
 }
 
 func (a *App) startWebview() {
@@ -172,7 +171,7 @@ func (a *App) startWebview() {
 
 	a.webview.SetTitle(a.title)
 	a.webview.SetSize(a.width, a.height, engine.HintNone)
-	a.webview.Navigate(a.server.Address())
+	a.webview.Navigate(a.serverAddress)
 
 	a.bindServices()
 
@@ -187,7 +186,7 @@ func (a *App) cleanUpWebview() {
 }
 
 func (a *App) bindServices() {
-	a.webviewErr = a.webview.Bind("_GoPost", a.messageBus.Post)
+	a.webviewErr = a.webview.Bind("_GoRequest", a.messageBus.Request)
 	if a.webviewErr != nil {
 		return
 	}
@@ -199,7 +198,7 @@ func (a *App) bindServices() {
 
 	a.webview.Init(`
 		var Go = {
-			Post: _GoPost,
+			Request: _GoRequest,
 			Emit: _GoEmit,
 		}
 	`)

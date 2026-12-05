@@ -11,36 +11,36 @@ func emptyHandler(_ Message) (any, error) {
 	return nil, nil
 }
 
-func Test_Preply_1(t *testing.T) {
+func Test_Respond_1(t *testing.T) {
 	// Registers message handler.
 
 	mb := newMessageBus()
 
-	mb.Preply("abc", emptyHandler)
+	mb.Respond("abc", emptyHandler)
 
 	require.Equal(t, 1, len(mb.handlers))
 	_, found := mb.handlers["abc"]
 	require.Equal(t, true, found)
 }
 
-func Test_Preply_2(t *testing.T) {
+func Test_Respond_2(t *testing.T) {
 	// Panics when address used more than once.
 
 	mb := newMessageBus()
 
-	mb.Preply("abc", emptyHandler)
+	mb.Respond("abc", emptyHandler)
 	require.Panics(t, func() {
-		mb.Preply("abc", emptyHandler)
+		mb.Respond("abc", emptyHandler)
 	})
 }
 
-func Test_Purify_1(t *testing.T) {
+func Test_Resign_1(t *testing.T) {
 	// Registers message handler.
 
 	mb := newMessageBus()
 
 	mb.handlers["abc"] = emptyHandler
-	mb.Purify("abc")
+	mb.Resign("abc")
 	require.Equal(t, 0, len(mb.handlers))
 }
 

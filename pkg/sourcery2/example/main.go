@@ -15,7 +15,7 @@ func Example() {
 	sourcery.On("main", "sourcery:shutdown", onShutdown)
 	sourcery.On("main", "sourcery:error", onError)
 
-	sourcery.Preply("main", func(msg sourcery.Message) (any, error) {
+	sourcery.Respond("main", func(msg sourcery.Message) (any, error) {
 		go sourcery.Liberate()
 		return nil, nil
 	})
@@ -23,7 +23,7 @@ func Example() {
 	// Blocks until exit.
 	go sourcery.Launch()
 
-	sourcery.Post("main")
+	sourcery.Request("main")
 
 	sourcery.LayLow()
 }

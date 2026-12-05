@@ -14,51 +14,44 @@ var testHttpHandler = func(w http.ResponseWriter, r *http.Request) {
 func Test_Serve_1(t *testing.T) {
 	// Implicitly tests ServeHandler function too.
 	// Registers http handler.
-	svc := newServerConfig()
+	a := NewApp()
 
-	svc.ServeFunc("/", testHttpHandler)
+	a.HandleFunc("/", testHttpHandler)
 
-	require.Equal(t, 1, len(svc.endpoints))
-	_, found := svc.endpoints["/"]
+	require.Equal(t, 1, len(a.serverEndpoints))
+	_, found := a.serverEndpoints["/"]
 	require.Equal(t, true, found)
 }
 
 func Test_Serve_2(t *testing.T) {
 	// Implicitly tests ServeHandler function too.
 	// Panics when path used more than once.
-	svc := newServerConfig()
+	a := NewApp()
 
-	svc.ServeFunc("/", testHttpHandler)
+	a.HandleFunc("/", testHttpHandler)
 	require.Panics(t, func() {
-		svc.ServeFunc("/", testHttpHandler)
+		a.HandleFunc("/", testHttpHandler)
 	})
 }
 
 func Test_server_1(t *testing.T) {
 	// Does server workflow work.
 
-	svc := newServerConfig()
-	svc.ServeFunc("/", func(w http.ResponseWriter, r *http.Request) {
+	a := NewApp()
+	a.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		// Meh
 	})
 
-	sv, setupErr := svc.NewServer()
-	require.NoError(t, setupErr)
+	a.setupServer()
+	require.Equal(t, []error(nil), a.Errors())
 
-	var runErr error
-	done := make(chan bool, 1)
+	go a.runServer()
 
-	go func() {
-		// Blocks until svc.Terminate or fails to start
-		runErr = sv.Run()
-		close(done)
-	}()
-
-	_, reqErr := http.Get("http://" + sv.Address())
+	_, reqErr := http.Get("http://" + a.Address())
 	require.NoError(t, reqErr)
 
-	sv.Terminate()
-	<-done
+	a.terminateServer()
+	<-a.serverDone
 
-	require.NoError(t, runErr)
+	require.Equal(t, []error(nil), a.Errors())
 }
