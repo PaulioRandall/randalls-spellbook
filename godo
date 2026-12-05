@@ -56,7 +56,7 @@ godoFormat() {
 }
 
 godoTest() {
-	runCmd "go test ./... -timeout 8s"
+	runCmd "go test ./... -timeout 4s"
 }
 
 godoVet() {

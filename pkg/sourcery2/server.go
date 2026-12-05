@@ -78,11 +78,12 @@ func (a *App) runServer() {
 	}
 }
 
-func (a *App) terminateServer() {
+func (a *App) shutdownServer() {
 	if a.server != nil {
 		e := a.server.Close()
 		a.addError(e)
 	} else {
+		// Close manually.
 		close(a.serverDone)
 	}
 

@@ -50,8 +50,7 @@ func Test_server_1(t *testing.T) {
 	_, reqErr := http.Get("http://" + a.Address())
 	require.NoError(t, reqErr)
 
-	a.terminateServer()
-	<-a.serverDone
+	a.shutdownServer()
 
 	require.Equal(t, []error(nil), a.Errors())
 }

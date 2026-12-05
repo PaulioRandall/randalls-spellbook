@@ -2,6 +2,7 @@ package sourcery
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 )
@@ -9,18 +10,18 @@ import (
 func Test_On_1(t *testing.T) {
 	// Registers event listener.
 
-	eb := newEventBus(16)
-	eb.On("bob", "clicked", func(_ Event) {
+	a := NewApp()
+	a.On("bob", "clicked", func(_ Event) {
 		// Meh
 	})
 
-	require.Equal(t, 1, len(eb.listeners))
+	require.Equal(t, 1, len(a.eventListeners))
 
 	key := listenerKey{
 		nameSpace: "bob",
 		eventType: "clicked",
 	}
-	entry, found := eb.listeners[key]
+	entry, found := a.eventListeners[key]
 
 	require.Equal(t, true, found)
 	require.NotNil(t, entry.listener)
@@ -30,30 +31,30 @@ func Test_On_1(t *testing.T) {
 func Test_On_2(t *testing.T) {
 	// Panics when a key is used more than once.
 
-	eb := newEventBus(16)
+	a := NewApp()
 
-	eb.On("bob", "clicked", nil)
+	a.On("bob", "clicked", nil)
 	require.Panics(t, func() {
-		eb.On("bob", "clicked", nil)
+		a.On("bob", "clicked", nil)
 	})
 }
 
 func Test_Once_1(t *testing.T) {
 	// Registers event listener.
 
-	eb := newEventBus(16)
+	a := NewApp()
 
-	eb.Once("bob", "clicked", func(_ Event) {
+	a.Once("bob", "clicked", func(_ Event) {
 		// Meh
 	})
 
-	require.Equal(t, 1, len(eb.listeners))
+	require.Equal(t, 1, len(a.eventListeners))
 
 	key := listenerKey{
 		nameSpace: "bob",
 		eventType: "clicked",
 	}
-	entry, found := eb.listeners[key]
+	entry, found := a.eventListeners[key]
 
 	require.Equal(t, true, found)
 	require.NotNil(t, entry.listener)
@@ -63,56 +64,82 @@ func Test_Once_1(t *testing.T) {
 func Test_Off_1(t *testing.T) {
 	// Removes event listener.
 
-	eb := newEventBus(16)
+	a := NewApp()
 
 	key := listenerKey{
 		nameSpace: "bob",
 		eventType: "clicked",
 	}
-	eb.listeners[key] = listenerValue{}
+	a.eventListeners[key] = listenerValue{}
 
-	eb.Off("bob", "clicked")
-	require.Equal(t, 0, len(eb.listeners))
+	a.Off("bob", "clicked")
+	require.Equal(t, 0, len(a.eventListeners))
 }
 
 func Test_Off_2(t *testing.T) {
 	// Removes event listeners by name space.
 
-	eb := newEventBus(16)
+	a := NewApp()
 
 	key1 := listenerKey{
 		nameSpace: "bob",
 		eventType: "clicked",
 	}
-	eb.listeners[key1] = listenerValue{}
+	a.eventListeners[key1] = listenerValue{}
 
 	key2 := listenerKey{
 		nameSpace: "bob",
 		eventType: "hovered",
 	}
-	eb.listeners[key2] = listenerValue{}
+	a.eventListeners[key2] = listenerValue{}
 
-	eb.Off("bob", "")
-	require.Equal(t, 0, len(eb.listeners))
+	a.Off("bob", "")
+	require.Equal(t, 0, len(a.eventListeners))
 }
 
 func Test_Off_3(t *testing.T) {
 	// Removes event listeners by event type.
 
-	eb := newEventBus(16)
+	a := NewApp()
 
 	key1 := listenerKey{
 		nameSpace: "bob",
 		eventType: "clicked",
 	}
-	eb.listeners[key1] = listenerValue{}
+	a.eventListeners[key1] = listenerValue{}
 
 	key2 := listenerKey{
 		nameSpace: "alice",
 		eventType: "clicked",
 	}
-	eb.listeners[key2] = listenerValue{}
+	a.eventListeners[key2] = listenerValue{}
 
-	eb.Off("", "clicked")
-	require.Equal(t, 0, len(eb.listeners))
+	a.Off("", "clicked")
+	require.Equal(t, 0, len(a.eventListeners))
+}
+
+func Test_Emit_1(t *testing.T) {
+	// Tests a running event bus.
+
+	a := NewApp()
+
+	var aliceArg any
+	a.On("alice", "clicked", func(ev Event) {
+		aliceArg, _ = ev.Arg[string](0)
+	})
+
+	var bobArg any
+	a.On("bob", "clicked", func(ev Event) {
+		bobArg, _ = ev.Arg[string](0)
+	})
+
+	go a.runEventBus()
+
+	a.Emit("clicked", "123")
+
+	time.Sleep(100 * time.Millisecond)
+	a.shutdownEventBus()
+
+	require.Equal(t, "123", aliceArg)
+	require.Equal(t, "123", bobArg)
 }

@@ -2,6 +2,7 @@ package sourcery
 
 import (
 	"fmt"
+	"sync"
 )
 
 type listenerKey struct {
@@ -36,7 +37,7 @@ func (ev Event) Type() string {
 func (ev Event) Arg[T any](idx int) (T, bool) {
 	var zero T
 
-	if len(ev.args) >= idx {
+	if idx >= len(ev.args) {
 		return zero, false
 	}
 
@@ -48,38 +49,21 @@ func (ev Event) Arg[T any](idx int) (T, bool) {
 	return arg, true
 }
 
-// eventBus provides management of events.
-type eventBus struct {
-	listeners map[listenerKey]listenerValue
-	done      chan bool
-	queue     chan Event
-}
-
-// newEventBus returns a new event bus with the specified
-// event queue channel size.
-func newEventBus(queueSize int) *eventBus {
-	return &eventBus{
-		listeners: map[listenerKey]listenerValue{},
-		done:      make(chan bool),
-		queue:     make(chan Event, queueSize),
-	}
-}
-
-// On registers a listener for the specified nameSpace
-// and eventType. Panic ensues if either nameSpace or
-// eventType is empty or the combination of
+// On registers an event listener for the specified
+// nameSpace and eventType. Panic ensues if either
+// nameSpace or eventType is empty or the combination of
 // nameSpace and eventType is already assigned.
-func (eb *eventBus) On(nameSpace, eventType string, listener EventListener) {
-	eb.onEvent(nameSpace, eventType, listener, false)
+func (a *App) On(nameSpace, eventType string, listener EventListener) {
+	a.onEvent(nameSpace, eventType, listener, false)
 }
 
 // Once is the same as [On] except the listener is removed
 // after the first dispatch, i.e. called only once.
-func (eb *eventBus) Once(nameSpace, eventType string, listener EventListener) {
-	eb.onEvent(nameSpace, eventType, listener, true)
+func (a *App) Once(nameSpace, eventType string, listener EventListener) {
+	a.onEvent(nameSpace, eventType, listener, true)
 }
 
-func (eb *eventBus) onEvent(
+func (a *App) onEvent(
 	nameSpace, eventType string,
 	listener EventListener,
 	once bool,
@@ -97,7 +81,7 @@ func (eb *eventBus) onEvent(
 		eventType: eventType,
 	}
 
-	if _, ok := eb.listeners[key]; ok {
+	if _, ok := a.eventListeners[key]; ok {
 		err := fmt.Sprintf(
 			"Event listener already exists for name space and event type combination: '%s' and '%s'",
 			nameSpace,
@@ -106,24 +90,24 @@ func (eb *eventBus) onEvent(
 		panic(err)
 	}
 
-	eb.listeners[key] = listenerValue{
+	a.eventListeners[key] = listenerValue{
 		listener:         listener,
 		removeOnDispatch: once,
 	}
 }
 
-// Off unregisters the listener with the specified
+// Off unregisters a event listener with the specified
 // nameSpace and eventType combination.
-func (eb *eventBus) Off(nameSpace, eventType string) {
+func (a *App) Off(nameSpace, eventType string) {
 	if nameSpace == "" && eventType == "" {
 		// Remove all entries.
-		clear(eb.listeners)
+		clear(a.eventListeners)
 		return
 	}
 
 	if nameSpace != "" && eventType != "" {
 		// Remove specific entry.
-		delete(eb.listeners, listenerKey{
+		delete(a.eventListeners, listenerKey{
 			nameSpace,
 			eventType,
 		})
@@ -132,25 +116,25 @@ func (eb *eventBus) Off(nameSpace, eventType string) {
 
 	if nameSpace == "" {
 		// Remove eventType.
-		for key := range eb.listeners {
+		for key := range a.eventListeners {
 			if key.eventType == eventType {
-				delete(eb.listeners, key)
+				delete(a.eventListeners, key)
 			}
 		}
 		return
 	}
 
 	// Remove nameSpace.
-	for key := range eb.listeners {
+	for key := range a.eventListeners {
 		if key.nameSpace == nameSpace {
-			delete(eb.listeners, key)
+			delete(a.eventListeners, key)
 		}
 	}
 }
 
-// Emit dispatches an event to all handlers registered to
-// the eventType. Nothing happens if there are no handlers
-// registered.
+// Emit dispatches an event to all handlers, in the order
+// they were registered, for the eventType. Nothing happens
+// if there are no handlers registered.
 //
 // The event system should be viewed as an independent
 // system. It should be started on its own Go routine.
@@ -167,32 +151,69 @@ func (eb *eventBus) Off(nameSpace, eventType string) {
 // an 'error' typed event simple recovers, prints the
 // recovery value, then continues on to the next handler.
 // This avoids an infinite panic-recover loop.
-func (eb *eventBus) Emit(eventType string, args ...any) {
-	eb.queue <- Event{
+func (a *App) Emit(eventType string, args ...any) {
+	a.eventQueue <- Event{
 		eventType,
 		args,
 	}
 }
 
-// Start begins event processing and blocks until it is
-// stopped.
-func (eb *eventBus) Start() {
+func (a *App) runEventBus() {
+	defer close(a.eventDone)
+
 	for {
 		select {
-		case ev := <-eb.queue:
-			eb.processEvent(ev)
-		case <-eb.done:
+		case ev := <-a.eventQueue:
+			a.processEvent(ev)
+		case <-a.eventRunning:
 			return
 		}
 	}
 }
 
-// Stop stops the processing of events from the queue and
-// causes [eventBus.Start] to exit.
-func (eb *eventBus) Stop() {
-	close(eb.done)
+func (a *App) shutdownEventBus() {
+	close(a.eventRunning)
+	<-a.eventDone
 }
 
-func (eb *eventBus) processEvent(ev Event) {
-	// TODO
+func (a *App) processEvent(ev Event) {
+	// TODO: Call JS event listeners
+	// There's no sync webview call. We may have to:
+	// 1. call Eval()
+	// 2. call wg.Add(1) - wg will have to moved to the App
+	// 3. then Eval() calls the JS event handlers
+	// 4. then Eval() finally calls a bound function that
+	// performs wg.Done() once all handlers have been called
+	// (use JS try-catch-finally block)
+
+	var wg sync.WaitGroup
+
+	for key, value := range a.eventListeners {
+		if key.eventType != ev.eventType {
+			continue
+		}
+
+		wg.Go(func() {
+			a.callEventListener(key, value, ev)
+		})
+	}
+
+	wg.Wait()
+}
+
+func (a *App) callEventListener(
+	key listenerKey,
+	value listenerValue,
+	ev Event,
+) {
+	defer func() {
+		r := recover()
+		a.reportError(r)
+
+		if value.removeOnDispatch {
+			delete(a.eventListeners, key)
+		}
+	}()
+
+	value.listener(ev)
 }

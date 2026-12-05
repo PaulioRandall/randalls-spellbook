@@ -33,7 +33,11 @@ type App struct {
 	errorList  []error
 
 	messageBus *messageBus
-	eventBus   *eventBus
+
+	eventListeners map[listenerKey]listenerValue
+	eventQueue     chan Event
+	eventRunning   chan bool
+	eventDone      chan bool
 
 	serverEndpoints map[string]http.Handler
 	serverListener  net.Listener
@@ -60,11 +64,20 @@ func NewApp() App {
 		errorMutex: sync.Mutex{},
 
 		messageBus: newMessageBus(),
-		eventBus:   newEventBus(32),
+
+		eventListeners: map[listenerKey]listenerValue{},
+		eventQueue:     make(chan Event, 16),
+		eventRunning:   make(chan bool),
+		eventDone:      make(chan bool),
 
 		serverEndpoints: map[string]http.Handler{},
 		serverDone:      make(chan bool),
 	}
+}
+
+func (a *App) reportError(v any) {
+	// TODO: add to linked list queue
+	// TODO: have some way for user to process errors
 }
 
 func (a *App) addError(e error) {
@@ -114,24 +127,6 @@ func (a *App) Request(address string, args ...any) (any, error) {
 	return a.messageBus.Request(address, args...)
 }
 
-// --- Event System ---
-
-func (a *App) On(nameSpace, eventType string, listener EventListener) {
-	a.eventBus.On(nameSpace, eventType, listener)
-}
-
-func (a *App) Once(nameSpace, eventType string, listener EventListener) {
-	a.eventBus.Once(nameSpace, eventType, listener)
-}
-
-func (a *App) Off(nameSpace, eventType string) {
-	a.eventBus.Off(nameSpace, eventType)
-}
-
-func (a *App) Emit(eventType string, args ...any) {
-	a.eventBus.Emit(eventType, args...)
-}
-
 // --- Application ---
 
 func (a *App) WebViewError() error {
@@ -147,23 +142,26 @@ func (a *App) State() AppState {
 func (a *App) Launch() {
 	a.state = AppStateRunning
 
-	defer func() {
-		close(a.done)
-	}()
+	// TODO: Add graceful shutdown mode that waits for
+	// termination goroutines.
 
 	a.setupServer()
-	defer a.terminateServer()
 
-	if len(a.errorList) > 0 {
-		return
+	if len(a.errorList) == 0 {
+		go a.runServer()
+		go a.runEventBus()
+
+		a.startWebview()
 	}
 
-	go a.runServer()
+	go a.shutdownServer()
+	go a.shutdownEventBus()
 
-	defer a.cleanUpWebview()
-	a.startWebview()
+	a.cleanUpWebview()
 
 	a.state = AppStateTerminated
+
+	close(a.done)
 }
 
 func (a *App) startWebview() {
@@ -191,7 +189,7 @@ func (a *App) bindServices() {
 		return
 	}
 
-	a.webviewErr = a.webview.Bind("_GoEmit", a.eventBus.Emit)
+	a.webviewErr = a.webview.Bind("_GoEmit", a.Emit)
 	if a.webviewErr != nil {
 		return
 	}
