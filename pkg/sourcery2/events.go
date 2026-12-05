@@ -201,8 +201,15 @@ func (a *App) callEventListener(
 	ev Event,
 ) {
 	defer func() {
-		r := recover()
-		a.reportError(r)
+		if r := recover(); r != nil {
+			e := fmt.Errorf(
+				"Panic from event listener with namespace '%s' and event type '%s': %v",
+				key.nameSpace,
+				key.eventType,
+				r,
+			)
+			a.EmitError(e)
+		}
 
 		if value.removeOnDispatch {
 			delete(a.eventListeners, key)

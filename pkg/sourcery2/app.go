@@ -3,11 +3,11 @@ package sourcery
 import (
 	"net"
 	"net/http"
-	"slices"
-	"sync"
 
 	engine "github.com/PaulioRandall/go-webview"
 	_ "github.com/PaulioRandall/go-webview/embedded"
+
+	"github.com/PaulioRandall/randalls-spellbook/pkg/queue"
 )
 
 type AppState int
@@ -29,8 +29,7 @@ type App struct {
 	state AppState
 	done  chan bool
 
-	errorMutex sync.Mutex
-	errorList  []error
+	errorQueue queue.Queue[error]
 
 	messageHandlers map[string]MessageHandler
 
@@ -45,8 +44,7 @@ type App struct {
 	server          *http.Server
 	serverDone      chan bool
 
-	webview    engine.WebView
-	webviewErr error
+	webview engine.WebView
 }
 
 func NewApp() App {
@@ -61,8 +59,6 @@ func NewApp() App {
 		state: AppStateInit,
 		done:  make(chan bool),
 
-		errorMutex: sync.Mutex{},
-
 		messageHandlers: map[string]MessageHandler{},
 
 		eventListeners: map[listenerKey]listenerValue{},
@@ -75,23 +71,17 @@ func NewApp() App {
 	}
 }
 
-func (a *App) reportError(v any) {
-	// TODO: add to linked list queue
+// EmitError adds an error to the error queue if it's not
+// nil.
+func (a *App) EmitError(e error) {
+	if e != nil {
+		a.errorQueue.Push(e)
+	}
 	// TODO: have some way for user to process errors
 }
 
-func (a *App) addError(e error) {
-	if e != nil {
-		a.errorMutex.Lock()
-		defer a.errorMutex.Unlock()
-		a.errorList = append(a.errorList, e)
-	}
-}
-
 func (a *App) Errors() []error {
-	a.errorMutex.Lock()
-	defer a.errorMutex.Unlock()
-	return slices.Clone(a.errorList)
+	return a.errorQueue.List()
 }
 
 // --- Config ---
@@ -115,10 +105,6 @@ func (a *App) WindowSize(width, height int) {
 
 // --- Application ---
 
-func (a *App) WebViewError() error {
-	return a.webviewErr
-}
-
 func (a *App) State() AppState {
 	return a.state
 }
@@ -133,7 +119,7 @@ func (a *App) Launch() {
 
 	a.setupServer()
 
-	if len(a.errorList) == 0 {
+	if !a.errorQueue.Empty() {
 		go a.runServer()
 		go a.runEventBus()
 
@@ -157,9 +143,10 @@ func (a *App) startWebview() {
 	a.webview.SetSize(a.width, a.height, engine.HintNone)
 	a.webview.Navigate(a.serverAddress)
 
-	a.bindServices()
+	e := a.bindServices()
+	a.EmitError(e)
 
-	if a.webviewErr == nil {
+	if e == nil {
 		a.webview.Run()
 	}
 }
@@ -169,15 +156,15 @@ func (a *App) cleanUpWebview() {
 	a.webview = nil
 }
 
-func (a *App) bindServices() {
-	a.webviewErr = a.webview.Bind("_GoRequest", a.Request)
-	if a.webviewErr != nil {
-		return
+func (a *App) bindServices() error {
+	e := a.webview.Bind("_GoRequest", a.Request)
+	if e != nil {
+		return e
 	}
 
-	a.webviewErr = a.webview.Bind("_GoEmit", a.Emit)
-	if a.webviewErr != nil {
-		return
+	e = a.webview.Bind("_GoEmit", a.Emit)
+	if e != nil {
+		return e
 	}
 
 	a.webview.Init(`
@@ -186,6 +173,8 @@ func (a *App) bindServices() {
 			Emit: _GoEmit,
 		}
 	`)
+
+	return nil
 }
 
 // Liberate terminates the application causing [Launch] to

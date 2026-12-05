@@ -45,7 +45,7 @@ func (a *App) setupServer() {
 
 	// Create listener on a random loopback port.
 	a.serverListener, e = net.Listen("tcp4", "127.0.0.1:0")
-	a.addError(e)
+	a.EmitError(e)
 
 	if e != nil {
 		close(a.serverDone)
@@ -71,17 +71,17 @@ func (a *App) runServer() {
 
 	// Blocks until server is terminated or fails to start.
 	e := a.server.Serve(a.serverListener)
-	close(a.serverDone)
-
 	if !errors.Is(e, http.ErrServerClosed) {
-		a.addError(e)
+		a.EmitError(e)
 	}
+
+	close(a.serverDone)
 }
 
 func (a *App) shutdownServer() {
 	if a.server != nil {
 		e := a.server.Close()
-		a.addError(e)
+		a.EmitError(e)
 	} else {
 		// Close manually.
 		close(a.serverDone)

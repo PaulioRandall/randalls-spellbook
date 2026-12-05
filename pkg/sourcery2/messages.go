@@ -2,6 +2,7 @@ package sourcery
 
 import (
 	"errors"
+	"fmt"
 )
 
 // MessageHandler handles messages. Note that if messages
@@ -63,7 +64,10 @@ func (a *App) Request(address string, args ...any) (any, error) {
 	}
 
 	defer func() {
-		a.reportError(recover())
+		if r := recover(); r != nil {
+			e := fmt.Errorf("Panic from message handler with address '%s': %v", address, r)
+			a.EmitError(e)
+		}
 	}()
 
 	return h(Message{address, args})
