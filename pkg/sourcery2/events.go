@@ -159,21 +159,21 @@ func (a *App) Emit(eventType string, args ...any) {
 }
 
 func (a *App) runEventBus() {
-	defer close(a.eventDone)
+	defer close(a.eventBusDone)
 
 	for {
 		select {
 		case ev := <-a.eventQueue:
 			a.processEvent(ev)
-		case <-a.eventRunning:
+		case <-a.eventBusRunning:
 			return
 		}
 	}
 }
 
 func (a *App) shutdownEventBus() {
-	close(a.eventRunning)
-	<-a.eventDone
+	close(a.eventBusRunning)
+	<-a.eventBusDone
 }
 
 func (a *App) processEvent(ev Event) {

@@ -32,12 +32,12 @@ type App struct {
 	errorMutex sync.Mutex
 	errorList  []error
 
-	messageBus *messageBus
+	messageHandlers map[string]MessageHandler
 
-	eventListeners map[listenerKey]listenerValue
-	eventQueue     chan Event
-	eventRunning   chan bool
-	eventDone      chan bool
+	eventListeners  map[listenerKey]listenerValue
+	eventQueue      chan Event
+	eventBusRunning chan bool
+	eventBusDone    chan bool
 
 	serverEndpoints map[string]http.Handler
 	serverListener  net.Listener
@@ -63,12 +63,12 @@ func NewApp() App {
 
 		errorMutex: sync.Mutex{},
 
-		messageBus: newMessageBus(),
+		messageHandlers: map[string]MessageHandler{},
 
-		eventListeners: map[listenerKey]listenerValue{},
-		eventQueue:     make(chan Event, 16),
-		eventRunning:   make(chan bool),
-		eventDone:      make(chan bool),
+		eventListeners:  map[listenerKey]listenerValue{},
+		eventQueue:      make(chan Event, 16),
+		eventBusRunning: make(chan bool),
+		eventBusDone:    make(chan bool),
 
 		serverEndpoints: map[string]http.Handler{},
 		serverDone:      make(chan bool),
@@ -111,20 +111,6 @@ func (a *App) WindowTitle(title string) {
 func (a *App) WindowSize(width, height int) {
 	a.width = width
 	a.height = height
-}
-
-// --- Message Bus ---
-
-func (a *App) Respond(address string, handler MessageHandler) {
-	a.messageBus.Respond(address, handler)
-}
-
-func (a *App) Resign(address string) {
-	a.messageBus.Resign(address)
-}
-
-func (a *App) Request(address string, args ...any) (any, error) {
-	return a.messageBus.Request(address, args...)
 }
 
 // --- Application ---
@@ -184,7 +170,7 @@ func (a *App) cleanUpWebview() {
 }
 
 func (a *App) bindServices() {
-	a.webviewErr = a.webview.Bind("_GoRequest", a.messageBus.Request)
+	a.webviewErr = a.webview.Bind("_GoRequest", a.Request)
 	if a.webviewErr != nil {
 		return
 	}

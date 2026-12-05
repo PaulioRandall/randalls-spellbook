@@ -5,16 +5,8 @@ type MessageHandler = func(Message) (any, error)
 
 // Message provides access to message details.
 type Message struct {
-	synced  bool
 	address string
 	args    []any
-}
-
-// Synced returns true if the message was sent
-// synchronously. If false then avoid computing anything
-// that is only to be returned.
-func (msg Message) Synced() bool {
-	return msg.synced
 }
 
 // Address returns the message's target address.
@@ -37,41 +29,34 @@ func (msg Message) Arg[T any](idx int) (T, bool) {
 	return arg, ok
 }
 
-type messageBus struct {
-	handlers map[string]MessageHandler
-}
-
-// newMessageBus returns a new message bus.
-func newMessageBus() *messageBus {
-	return &messageBus{
-		handlers: map[string]MessageHandler{},
-	}
-}
-
 // Respond registers a message handler to an address.
 // Panic ensues if the address is already taken.
-func (mb *messageBus) Respond(address string, handler MessageHandler) {
+func (a *App) Respond(address string, handler MessageHandler) {
 	if handler == nil {
 		panic("Message handler can't be nil, address: " + address)
 	}
 
-	if _, ok := mb.handlers[address]; ok {
+	if _, ok := a.messageHandlers[address]; ok {
 		panic("Message handler already exists for address: " + address)
 	}
 
-	mb.handlers[address] = handler
+	a.messageHandlers[address] = handler
 }
 
 // Resign removes the messsage handler for the specified
 // address.
-func (mb *messageBus) Resign(address string) {
-	delete(mb.handlers, address)
+func (a *App) Resign(address string) {
+	delete(a.messageHandlers, address)
 }
 
 // Request sends a synchronous message to the addressed
 // message handler and returns the handlers's response.
 // Panic ensues if no handler is registered at the address.
-func (mb *messageBus) Request(address string, args ...any) (any, error) {
-	// TODO
-	return nil, nil
+func (a *App) Request(address string, args ...any) (any, error) {
+	if h, ok := a.messageHandlers[address]; ok {
+		m := Message{address, args}
+		return h(m)
+	}
+
+	panic("No message handler for address: " + address)
 }

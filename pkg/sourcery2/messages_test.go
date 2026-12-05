@@ -14,50 +14,49 @@ func emptyHandler(_ Message) (any, error) {
 func Test_Respond_1(t *testing.T) {
 	// Registers message handler.
 
-	mb := newMessageBus()
+	a := NewApp()
 
-	mb.Respond("abc", emptyHandler)
+	a.Respond("abc", emptyHandler)
 
-	require.Equal(t, 1, len(mb.handlers))
-	_, found := mb.handlers["abc"]
+	require.Equal(t, 1, len(a.messageHandlers))
+	_, found := a.messageHandlers["abc"]
 	require.Equal(t, true, found)
 }
 
 func Test_Respond_2(t *testing.T) {
 	// Panics when address used more than once.
 
-	mb := newMessageBus()
+	a := NewApp()
 
-	mb.Respond("abc", emptyHandler)
+	a.Respond("abc", emptyHandler)
 	require.Panics(t, func() {
-		mb.Respond("abc", emptyHandler)
+		a.Respond("abc", emptyHandler)
 	})
 }
 
 func Test_Resign_1(t *testing.T) {
 	// Registers message handler.
 
-	mb := newMessageBus()
+	a := NewApp()
 
-	mb.handlers["abc"] = emptyHandler
-	mb.Resign("abc")
-	require.Equal(t, 0, len(mb.handlers))
+	a.messageHandlers["abc"] = emptyHandler
+	a.Resign("abc")
+	require.Equal(t, 0, len(a.messageHandlers))
 }
 
-/*
 func Test_Request_1(t *testing.T) {
-	// Pend for response.
+	// Responds to a request.
 
-	mb := newMessageBus()
+	a := NewApp()
 
-	mb.handlers["abc"] = func(msg Message) (any, error) {
-		r, _ := msg.Arg[string](0)
-		return r, nil
-	}
+	a.Respond("abc", func(msg Message) (any, error) {
+		v, _ := msg.Arg[string](0)
+		return v, nil
+	})
 
 	arg0 := "Hello Joe. Lisa needs braces."
-	result, e := mb.Pend("abc", arg0)
+	result, e := a.Request("abc", arg0)
+
 	require.NoError(t, e)
 	require.Equal(t, arg0, result)
 }
-*/
