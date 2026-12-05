@@ -1,5 +1,9 @@
 package sourcery
 
+import (
+	"errors"
+)
+
 // MessageHandler handles messages. Note that if messages
 type MessageHandler = func(Message) (any, error)
 
@@ -51,12 +55,16 @@ func (a *App) Resign(address string) {
 
 // Request sends a synchronous message to the addressed
 // message handler and returns the handlers's response.
-// Panic ensues if no handler is registered at the address.
 func (a *App) Request(address string, args ...any) (any, error) {
-	if h, ok := a.messageHandlers[address]; ok {
-		m := Message{address, args}
-		return h(m)
+	h, ok := a.messageHandlers[address]
+
+	if !ok {
+		return nil, errors.New("No message handler at address: " + address)
 	}
 
-	panic("No message handler for address: " + address)
+	defer func() {
+		a.reportError(recover())
+	}()
+
+	return h(Message{address, args})
 }

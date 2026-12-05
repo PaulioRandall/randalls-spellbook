@@ -132,25 +132,19 @@ func (a *App) Off(nameSpace, eventType string) {
 	}
 }
 
-// Emit dispatches an event to all handlers, in the order
+// Emit dispatches an event to all listeners, in the order
 // they were registered, for the eventType. Nothing happens
 // if there are no handlers registered.
 //
-// The event system should be viewed as an independent
-// system. It should be started on its own Go routine.
-//
-// Calling Emit adds a request to the dispatch queue then
-// returns. The event system will process the queue in its
-// own time dispatching the posted events to all handlers
-// one-by-one. This means if an event handler posts an
-// event it will not be dispatched until all handlers of
-// the current event have been called.
-//
-// If any event handler panics then an event is dispatched
-// with 'error' as the event type. Panicing while handling
-// an 'error' typed event simple recovers, prints the
-// recovery value, then continues on to the next handler.
-// This avoids an infinite panic-recover loop.
+// Calling Emit adds a request to the event queue then
+// returns. The event bus will process the queue in its
+// own time. Each listener for each posted event is run in
+// its own goroutine. The event bus waits for all
+// goroutines to terminate before processing the next
+// event. This minimises the need for synchronisation
+// within listeners. It means listeners should not perform
+// long running activities as it will block event
+// processing.
 func (a *App) Emit(eventType string, args ...any) {
 	a.eventQueue <- Event{
 		eventType,
@@ -165,14 +159,14 @@ func (a *App) runEventBus() {
 		select {
 		case ev := <-a.eventQueue:
 			a.processEvent(ev)
-		case <-a.eventBusRunning:
+		case <-a.eventBusActive:
 			return
 		}
 	}
 }
 
 func (a *App) shutdownEventBus() {
-	close(a.eventBusRunning)
+	close(a.eventBusActive)
 	<-a.eventBusDone
 }
 

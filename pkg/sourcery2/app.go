@@ -34,10 +34,10 @@ type App struct {
 
 	messageHandlers map[string]MessageHandler
 
-	eventListeners  map[listenerKey]listenerValue
-	eventQueue      chan Event
-	eventBusRunning chan bool
-	eventBusDone    chan bool
+	eventListeners map[listenerKey]listenerValue
+	eventQueue     chan Event
+	eventBusActive chan bool
+	eventBusDone   chan bool
 
 	serverEndpoints map[string]http.Handler
 	serverListener  net.Listener
@@ -65,10 +65,10 @@ func NewApp() App {
 
 		messageHandlers: map[string]MessageHandler{},
 
-		eventListeners:  map[listenerKey]listenerValue{},
-		eventQueue:      make(chan Event, 16),
-		eventBusRunning: make(chan bool),
-		eventBusDone:    make(chan bool),
+		eventListeners: map[listenerKey]listenerValue{},
+		eventQueue:     make(chan Event, 32),
+		eventBusActive: make(chan bool),
+		eventBusDone:   make(chan bool),
 
 		serverEndpoints: map[string]http.Handler{},
 		serverDone:      make(chan bool),
