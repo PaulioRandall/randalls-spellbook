@@ -180,11 +180,11 @@ func (a *App) processEvent(ev Event) {
 	// TODO: Call JS event listeners
 	// There's no sync webview call. We may have to:
 	// 1. call Eval()
-	// 2. call wg.Add(1) - wg will have to moved to the App
+	// 2. call wg.Add(1) - wg will need to be moved to the App
 	// 3. then Eval() calls the JS event handlers
-	// 4. then Eval() finally calls a bound function that
-	// performs wg.Done() once all handlers have been called
-	// (use JS try-catch-finally block)
+	// 4. await all handlers
+	// 5. Eval() finally calls a bound function that performs
+	// wg.Done() - use JS try-catch-finally block
 
 	var wg sync.WaitGroup
 
