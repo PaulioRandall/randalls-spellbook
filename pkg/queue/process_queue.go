@@ -4,13 +4,20 @@ import (
 	"sync"
 )
 
+type processQueueEntry[T any] struct {
+	item T
+	next *processQueueEntry[T]
+}
+
 // ProcessQueue sequentially processes items pushed to it
 // using an internal goroutine. Rather than waiting on
 // sync.Cond, the goroutine exits when the queue is empty
 // and a new one created when more items are added.
 type ProcessQueue[T any] struct {
-	que     Queue[T]
 	process func(T)
+	front   *processQueueEntry[T]
+	back    *processQueueEntry[T]
+	size    int
 	mutex   sync.Mutex
 	waiter  sync.WaitGroup
 	running bool
@@ -31,78 +38,112 @@ func NewProcessQueue[T any](process func(T)) *ProcessQueue[T] {
 
 // Push adds items to the back of the queue. The items are
 // added in the order passed.
-func (pq *ProcessQueue[T]) Push(items ...T) {
-	pq.mutex.Lock()
-	defer pq.mutex.Unlock()
+func (q *ProcessQueue[T]) Push(items ...T) {
+	q.mutex.Lock()
+	defer q.mutex.Unlock()
 
-	pq.que.Push(items...)
+	for _, item := range items {
+		entry := &processQueueEntry[T]{
+			item: item,
+			next: nil,
+		}
 
-	if !pq.halted && !pq.running {
-		pq.running = true
-		pq.waiter.Go(pq.run)
+		if q.size == 0 {
+			q.front = entry
+			q.back = entry
+		} else {
+			q.back.next = entry
+			q.back = entry
+		}
+
+		q.size++
+	}
+
+	if !q.halted && !q.running {
+		q.running = true
+		q.waiter.Go(q.run)
 	}
 }
 
-func (pq *ProcessQueue[T]) run() {
-	pq.mutex.Lock()
+func (q *ProcessQueue[T]) run() {
+	q.mutex.Lock()
 
-	for v, ok := pq.que.Take(); ok; v, ok = pq.que.Take() {
-		pq.mutex.Unlock()
-		pq.process(v)
-		pq.mutex.Lock()
+	for v, ok := q.take(); ok; v, ok = q.take() {
+		q.mutex.Unlock()
+		q.process(v)
+		q.mutex.Lock()
 
-		if pq.halted {
+		if q.halted {
 			break
 		}
 	}
 
-	pq.running = false
-	pq.mutex.Unlock()
+	q.running = false
+	q.mutex.Unlock()
+}
+
+func (q *ProcessQueue[T]) take() (T, bool) {
+	if q.size == 0 {
+		var zero T
+		return zero, false
+	}
+
+	entry := q.front
+
+	if q.size == 1 {
+		q.front = nil
+		q.back = nil
+	} else {
+		q.front = entry.next
+	}
+
+	q.size--
+	return entry.item, true
 }
 
 // Wait suspends execution until queue processing stops
 // This will either be because there are no more items in
 // queue or the processing was explicitly halted.
-func (pq *ProcessQueue[T]) Wait() {
-	pq.waiter.Wait()
+func (q *ProcessQueue[T]) Wait() {
+	q.waiter.Wait()
 }
 
 // Halt prevents the processing of queue items until
 // [ProcessQueue.Continue] is called.
-func (pq *ProcessQueue[T]) Halt() {
-	pq.mutex.Lock()
-	defer pq.mutex.Unlock()
-	pq.halted = true
+func (q *ProcessQueue[T]) Halt() {
+	q.mutex.Lock()
+	defer q.mutex.Unlock()
+	q.halted = true
 }
 
 // Halted returns true if processing has been halted.
-func (pq *ProcessQueue[T]) Halted() bool {
-	return pq.halted
+func (q *ProcessQueue[T]) Halted() bool {
+	return q.halted
 }
 
 // Continue restarts queue processing after being halted.
-func (pq *ProcessQueue[T]) Continue() {
-	pq.mutex.Lock()
-	defer pq.mutex.Unlock()
+func (q *ProcessQueue[T]) Continue() {
+	q.mutex.Lock()
+	defer q.mutex.Unlock()
 
-	if !pq.halted {
+	if !q.halted {
 		return
 	}
 
-	pq.halted = false
+	q.halted = false
 
-	if !pq.running && !pq.que.Empty() {
-		pq.running = true
-		pq.waiter.Go(pq.run)
+	if !q.running && !q.Empty() {
+		q.running = true
+		q.waiter.Go(q.run)
 	}
 }
 
 // Empty returns true if the queue contains no items.
-func (pq *ProcessQueue[T]) Empty() bool {
-	return pq.que.Empty()
+func (q *ProcessQueue[T]) Empty() bool {
+	return q.size == 0
 }
 
 // Size returns the number of items in the queue.
-func (pq *ProcessQueue[T]) Size() int {
-	return pq.que.Size()
+func (q *ProcessQueue[T]) Size() int {
+	return q.size
 }

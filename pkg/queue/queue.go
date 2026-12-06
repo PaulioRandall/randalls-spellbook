@@ -1,23 +1,29 @@
 package queue
 
+import (
+	"sync"
+)
+
 type queueEntry[T any] struct {
 	item T
 	next *queueEntry[T]
 }
 
-// Queue is a generic queue data structure implemented as a
-// singly linked list without any synchronisation support.
-// Use MutexQueue if you need to share a queue between
-// goroutines.
+// Queue is a generic queue data structure implemented
+// as a singly linked list with mutex synchronisation.
 type Queue[T any] struct {
 	front *queueEntry[T]
 	back  *queueEntry[T]
 	size  int
+	mutex sync.Mutex
 }
 
 // Push adds items to the back of the queue. The items are
 // added in the order passed.
 func (q *Queue[T]) Push(items ...T) {
+	q.mutex.Lock()
+	defer q.mutex.Unlock()
+
 	for _, item := range items {
 		entry := &queueEntry[T]{
 			item: item,
@@ -39,6 +45,9 @@ func (q *Queue[T]) Push(items ...T) {
 // Take removes and returns the item at the front of the
 // queue. False is returned only if the queue is empty.
 func (q *Queue[T]) Take() (T, bool) {
+	q.mutex.Lock()
+	defer q.mutex.Unlock()
+
 	if q.size == 0 {
 		var zero T
 		return zero, false
@@ -59,6 +68,9 @@ func (q *Queue[T]) Take() (T, bool) {
 
 // Clear removes all items from the queue.
 func (q *Queue[T]) Clear() {
+	q.mutex.Lock()
+	defer q.mutex.Unlock()
+
 	q.front = nil
 	q.back = nil
 	q.size = 0
@@ -67,6 +79,9 @@ func (q *Queue[T]) Clear() {
 // List returns the queue as a list of items. The queue is
 // not modified.
 func (q *Queue[T]) List() []T {
+	q.mutex.Lock()
+	defer q.mutex.Unlock()
+
 	if q.size == 0 {
 		return nil
 	}

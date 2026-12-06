@@ -6,7 +6,6 @@ import (
 )
 
 func Example() {
-	// Or MutexQueue
 	q := Queue[string]{}
 
 	q.Push("abc")

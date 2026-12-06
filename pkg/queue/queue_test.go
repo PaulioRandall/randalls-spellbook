@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func Test_Queue_Push_Pop(t *testing.T) {
+func Test_Queue_Push_Take(t *testing.T) {
 	q := Queue[string]{}
 
 	q.Push("A")
