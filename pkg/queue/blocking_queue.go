@@ -9,6 +9,9 @@ type blockingQueueEntry[T any] struct {
 	next *blockingQueueEntry[T]
 }
 
+// BlockingQueue blocks when calling [BlockingQueue.Take].
+// The [BlockingQueue.Unblock] and [BlockingQueue.Block]
+// can be used to disable and reenable blocking.
 type BlockingQueue[T any] struct {
 	front     *blockingQueueEntry[T]
 	back      *blockingQueueEntry[T]

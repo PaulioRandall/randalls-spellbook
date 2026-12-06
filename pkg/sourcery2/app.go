@@ -29,12 +29,12 @@ type App struct {
 	state AppState
 	done  chan bool
 
-	errorQueue queue.Queue[error]
+	errorQueue *queue.Queue[error]
 
 	messageHandlers map[string]MessageHandler
 
 	eventListeners map[listenerKey]listenerValue
-	eventQueue     chan Event
+	eventQueue     *queue.ProcessQueue[Event]
 	eventBusActive chan bool
 	eventBusDone   chan bool
 
@@ -48,7 +48,7 @@ type App struct {
 }
 
 func NewApp() App {
-	return App{
+	a := App{
 		// Options
 		debug:  false,
 		title:  "Technotelicomnicon",
@@ -56,19 +56,22 @@ func NewApp() App {
 		height: 600,
 
 		// Runtime
-		state: AppStateInit,
-		done:  make(chan bool),
+		state:      AppStateInit,
+		done:       make(chan bool),
+		errorQueue: &queue.Queue[error]{},
 
 		messageHandlers: map[string]MessageHandler{},
 
 		eventListeners: map[listenerKey]listenerValue{},
-		eventQueue:     make(chan Event, 32),
 		eventBusActive: make(chan bool),
 		eventBusDone:   make(chan bool),
 
 		serverEndpoints: map[string]http.Handler{},
 		serverDone:      make(chan bool),
 	}
+
+	a.eventQueue = queue.NewProcessQueue(a.processEvent)
+	return a
 }
 
 // EmitError adds an error to the error queue if it's not
@@ -77,7 +80,9 @@ func (a *App) EmitError(e error) {
 	if e != nil {
 		a.errorQueue.Push(e)
 	}
-	// TODO: have some way for user to process errors
+	// TODO: have some way for user to process errors.
+	// Use a processing queue that defaults to logging the error.
+	// Have a function to allow users to set the processing queue function.
 }
 
 func (a *App) Errors() []error {
@@ -121,13 +126,12 @@ func (a *App) Launch() {
 
 	if !a.errorQueue.Empty() {
 		go a.runServer()
-		go a.runEventBus()
 
 		a.startWebview()
 	}
 
 	go a.shutdownServer()
-	go a.shutdownEventBus()
+	a.eventQueue.Halt()
 
 	a.cleanUpWebview()
 

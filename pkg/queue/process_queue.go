@@ -14,26 +14,56 @@ type processQueueEntry[T any] struct {
 // sync.Cond, the goroutine exits when the queue is empty
 // and a new one created when more items are added.
 type ProcessQueue[T any] struct {
-	process func(T)
-	front   *processQueueEntry[T]
-	back    *processQueueEntry[T]
-	size    int
-	mutex   sync.Mutex
-	waiter  sync.WaitGroup
-	running bool
-	halted  bool
+	processor func(T)
+	front     *processQueueEntry[T]
+	back      *processQueueEntry[T]
+	size      int
+	mutex     sync.Mutex
+	waiter    sync.WaitGroup
+	running   bool
+	halted    bool
 }
 
 // NewProcessQueue initialises with the passed processing
 // function.
-func NewProcessQueue[T any](process func(T)) *ProcessQueue[T] {
-	if process == nil {
-		panic("Item process function 'process' must not be nil")
+func NewProcessQueue[T any](processor func(T)) *ProcessQueue[T] {
+	if processor == nil {
+		panic("Item process function 'processor' must not be nil")
 	}
 
 	return &ProcessQueue[T]{
-		process: process,
+		processor: processor,
 	}
+}
+
+// UpdateProcessor creates a new process queue with the
+// given processor function and moves the contents of q to
+// the new queue. The old queue will be empty but is still
+// usable.
+func UpdateProcessor[T any](q *ProcessQueue[T], processor func(T)) *ProcessQueue[T] {
+	if q == nil {
+		panic("ProcessQueue 'q' cannot be nil")
+	}
+
+	if processor == nil {
+		panic("Item process function 'processor' cannot be nil")
+	}
+
+	q.mutex.Lock()
+	defer q.mutex.Unlock()
+
+	q2 := &ProcessQueue[T]{
+		processor: processor,
+		front:     q.front,
+		back:      q.back,
+		size:      q.size,
+	}
+
+	q.front = nil
+	q.back = nil
+	q.size = 0
+
+	return q2
 }
 
 // Push adds items to the back of the queue. The items are
@@ -70,7 +100,7 @@ func (q *ProcessQueue[T]) run() {
 
 	for v, ok := q.take(); ok; v, ok = q.take() {
 		q.mutex.Unlock()
-		q.process(v)
+		q.processor(v)
 		q.mutex.Lock()
 
 		if q.halted {
@@ -136,6 +166,27 @@ func (q *ProcessQueue[T]) Continue() {
 		q.running = true
 		q.waiter.Go(q.run)
 	}
+}
+
+// List returns the queue as a list of items. The queue is
+// not modified.
+func (q *ProcessQueue[T]) List() []T {
+	q.mutex.Lock()
+	defer q.mutex.Unlock()
+
+	if q.size == 0 {
+		return nil
+	}
+
+	result := make([]T, q.size)
+
+	entry := q.front
+	for i := 0; i < q.size; i++ {
+		result[i] = entry.item
+		entry = entry.next
+	}
+
+	return result
 }
 
 // Empty returns true if the queue contains no items.

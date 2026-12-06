@@ -2,7 +2,6 @@ package sourcery
 
 import (
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/require"
 )
@@ -124,21 +123,23 @@ func Test_Emit_1(t *testing.T) {
 	a := NewApp()
 
 	var aliceArg any
+	aliceDone := make(chan bool)
 	a.On("alice", "clicked", func(ev Event) {
 		aliceArg, _ = ev.Arg[string](0)
+		close(aliceDone)
 	})
 
 	var bobArg any
+	bobDone := make(chan bool)
 	a.On("bob", "clicked", func(ev Event) {
 		bobArg, _ = ev.Arg[string](0)
+		close(bobDone)
 	})
-
-	go a.runEventBus()
 
 	a.Emit("clicked", "123")
 
-	time.Sleep(100 * time.Millisecond)
-	a.shutdownEventBus()
+	<-aliceDone
+	<-bobDone
 
 	require.Equal(t, "123", aliceArg)
 	require.Equal(t, "123", bobArg)

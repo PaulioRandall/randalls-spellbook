@@ -146,28 +146,10 @@ func (a *App) Off(nameSpace, eventType string) {
 // long running activities as it will block event
 // processing.
 func (a *App) Emit(eventType string, args ...any) {
-	a.eventQueue <- Event{
+	a.eventQueue.Push(Event{
 		eventType,
 		args,
-	}
-}
-
-func (a *App) runEventBus() {
-	defer close(a.eventBusDone)
-
-	for {
-		select {
-		case ev := <-a.eventQueue:
-			a.processEvent(ev)
-		case <-a.eventBusActive:
-			return
-		}
-	}
-}
-
-func (a *App) shutdownEventBus() {
-	close(a.eventBusActive)
-	<-a.eventBusDone
+	})
 }
 
 func (a *App) processEvent(ev Event) {
