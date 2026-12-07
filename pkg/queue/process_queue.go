@@ -9,19 +9,26 @@ type processQueueEntry[T any] struct {
 	next *processQueueEntry[T]
 }
 
-// ProcessQueue sequentially processes items pushed to it
-// using an internal goroutine. Rather than waiting on
-// sync.Cond, the goroutine exits when the queue is empty
-// and a new one created when more items are added.
+// ProcessQueue sequentially and asynchronously processes
+// items pushed onto it. Ensure the processor function
+// recovers from panics as they are recovered from and
+// ignored by the processing goroutine.
+//
+// Rather than signalling with sync.Cond, a goroutine is
+// created when items are pushed on and exits when the
+// queue is empty or processing halted. The mutex is not
+// locked during processing enabling further pushing and
+// other activities.
 type ProcessQueue[T any] struct {
-	processor func(T)
-	front     *processQueueEntry[T]
-	back      *processQueueEntry[T]
-	size      int
-	mutex     sync.Mutex
-	waiter    sync.WaitGroup
-	running   bool
-	halted    bool
+	processor  func(T)
+	front      *processQueueEntry[T]
+	back       *processQueueEntry[T]
+	size       int
+	mutex      sync.Mutex
+	waiter     sync.WaitGroup
+	waiterHalt sync.WaitGroup
+	running    bool
+	halted     bool
 }
 
 // NewProcessQueue initialises with the passed processing
@@ -38,7 +45,7 @@ func NewProcessQueue[T any](processor func(T)) *ProcessQueue[T] {
 
 // UpdateProcessor creates a new process queue with the
 // given processor function and moves the contents of q to
-// the new queue. The old queue will be empty but is still
+// the new queue. The old queue will be empty but still
 // usable.
 func UpdateProcessor[T any](q *ProcessQueue[T], processor func(T)) *ProcessQueue[T] {
 	if q == nil {
@@ -79,63 +86,81 @@ func (q *ProcessQueue[T]) Push(items ...T) {
 		}
 
 		if q.size == 0 {
-			q.front = entry
-			q.back = entry
+			q.front, q.back = entry, entry
 		} else {
 			q.back.next = entry
 			q.back = entry
 		}
 
 		q.size++
+		q.waiter.Add(1)
 	}
 
 	if !q.halted && !q.running {
 		q.running = true
-		q.waiter.Go(q.run)
+		q.waiterHalt.Go(q.run)
 	}
 }
 
 func (q *ProcessQueue[T]) run() {
 	q.mutex.Lock()
 
-	for v, ok := q.take(); ok; v, ok = q.take() {
+	for !q.halted && q.size > 0 {
+		item := q.pluck()
+
 		q.mutex.Unlock()
-		q.processor(v)
+		q.process(item)
 		q.mutex.Lock()
 
-		if q.halted {
-			break
-		}
+		q.waiter.Done()
 	}
 
 	q.running = false
 	q.mutex.Unlock()
 }
 
-func (q *ProcessQueue[T]) take() (T, bool) {
-	if q.size == 0 {
-		var zero T
-		return zero, false
-	}
-
+func (q *ProcessQueue[T]) pluck() T {
 	entry := q.front
+	q.size--
 
-	if q.size == 1 {
-		q.front = nil
-		q.back = nil
+	if q.size == 0 {
+		q.front, q.back = nil, nil
 	} else {
 		q.front = entry.next
 	}
 
-	q.size--
-	return entry.item, true
+	return entry.item
 }
 
-// Wait suspends execution until queue processing stops
-// This will either be because there are no more items in
-// queue or the processing was explicitly halted.
+func (q *ProcessQueue[T]) process(item T) {
+	defer recover()
+	q.processor(item)
+}
+
+// Wait suspends execution until the queue becomes empty.
+//
+// Execution will resume after the last item has been
+// processed, not when that item is taken off the queue.
+// This ensures that no new items where pushed on during
+// the processsing of the last item. But this will mean
+// [ProcessQueue.Empty] and [ProcessQueue.Size] will return
+// true and 0 (respectively) for the duration while
+// execution remains suspended. New items to be pushed
+// during this time will also need to be processed before
+// execution resumes.
 func (q *ProcessQueue[T]) Wait() {
 	q.waiter.Wait()
+}
+
+// WaitOnProcessing suspends execution until queue's
+// processing goroutine exits.
+//
+// This will either be because there are no more items in
+// queue or processing was explicitly halted. Use
+// [ProcessQueue.Wait] if you only want to wait on a
+// non-empty queue.
+func (q *ProcessQueue[T]) WaitOnProcessing() {
+	q.waiterHalt.Wait()
 }
 
 // Halt prevents the processing of queue items until
@@ -162,10 +187,20 @@ func (q *ProcessQueue[T]) Continue() {
 
 	q.halted = false
 
-	if !q.running && !q.Empty() {
+	if !q.running && q.size > 0 {
 		q.running = true
-		q.waiter.Go(q.run)
+		q.waiterHalt.Go(q.run)
 	}
+}
+
+// Clear removes all items from the queue.
+func (q *ProcessQueue[T]) Clear() {
+	q.mutex.Lock()
+	defer q.mutex.Unlock()
+
+	q.front, q.back = nil, nil
+	q.waiter.Add(-q.size)
+	q.size = 0
 }
 
 // List returns the queue as a list of items. The queue is

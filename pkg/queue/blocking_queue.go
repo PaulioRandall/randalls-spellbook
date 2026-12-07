@@ -9,19 +9,21 @@ type blockingQueueEntry[T any] struct {
 	next *blockingQueueEntry[T]
 }
 
-// BlockingQueue blocks when calling [BlockingQueue.Take].
+// BlockingQueue blocks when calling [BlockingQueue.Pull].
 // The [BlockingQueue.Unblock] and [BlockingQueue.Block]
 // can be used to disable and reenable blocking.
 type BlockingQueue[T any] struct {
 	front     *blockingQueueEntry[T]
 	back      *blockingQueueEntry[T]
 	size      int
+	unblocked bool
 	mutex     sync.Mutex
 	cond      *sync.Cond
-	unblocked bool
+	waiter    sync.WaitGroup
 }
 
-// NewBlockingQueue returns a new empty blocking queue.
+// NewBlockingQueue returns a new queue with blocking
+// enabled by default.
 func NewBlockingQueue[T any]() *BlockingQueue[T] {
 	q := &BlockingQueue[T]{}
 	q.cond = sync.NewCond(&q.mutex)
@@ -41,55 +43,84 @@ func (q *BlockingQueue[T]) Push(items ...T) {
 		}
 
 		if q.size == 0 {
-			q.front = entry
-			q.back = entry
+			q.front, q.back = entry, entry
 		} else {
 			q.back.next = entry
 			q.back = entry
 		}
 
 		q.size++
+		q.waiter.Add(1)
 		q.cond.Signal()
 	}
 }
 
-// Take removes and returns the item at the front of the
-// queue. Execution is suspended until an item is queued
-// to be taken.
-func (q *BlockingQueue[T]) Take() (T, bool) {
+// Peek returns the item at the front of the queue without
+// removing it. False is returned only if the queue was
+// empty.
+func (q *BlockingQueue[T]) Peek() (T, bool) {
 	q.mutex.Lock()
 	defer q.mutex.Unlock()
 
-	for q.size == 0 {
-		if q.unblocked {
-			var zero T
-			return zero, false
-		}
+	if q.front == nil {
+		var zero T
+		return zero, false
+	}
 
+	return q.front.item, true
+}
+
+// Pull removes and returns the item at the front of the
+// queue. Execution is suspended until an item is queued
+// to be taken unless the queue is unblocked.
+func (q *BlockingQueue[T]) Pull() (T, bool) {
+	q.mutex.Lock()
+	defer q.mutex.Unlock()
+
+	for !q.unblocked && q.size == 0 {
 		q.cond.Wait()
 	}
 
-	entry := q.front
+	if q.size == 0 {
+		var zero T
+		return zero, false
+	}
 
-	if q.size == 1 {
-		q.front = nil
-		q.back = nil
+	entry := q.front
+	q.size--
+
+	if q.size == 0 {
+		q.front, q.back = nil, nil
 	} else {
 		q.front = entry.next
 	}
 
-	q.size--
+	q.waiter.Done()
 	return entry.item, true
 }
 
+// Pluck is the same as [BlockingQueue.Pull] except it only
+// returns the value, which may be T's zero value if the
+// queue was empty. Pluck is provided for easier pulling in
+// single value contexts.
+func (q *BlockingQueue[T]) Pluck() T {
+	v, _ := q.Pull()
+	return v
+}
+
+// Wait suspends execution until the queue becomes empty.
+func (q *BlockingQueue[T]) Wait() {
+	q.waiter.Wait()
+}
+
 // Unblock turns off blocking. Executions suspended within
-// [BlockingQueue.Take] will be woken up and return false.
+// [BlockingQueue.Pull] will be woken up and return false.
 func (q *BlockingQueue[T]) Unblock() {
 	q.unblocked = true
 	q.cond.Broadcast()
 }
 
-// Block turns on blocking.
+// Block turns blocking back on.
 func (q *BlockingQueue[T]) Block() {
 	q.unblocked = false
 }
@@ -99,8 +130,8 @@ func (q *BlockingQueue[T]) Clear() {
 	q.mutex.Lock()
 	defer q.mutex.Unlock()
 
-	q.front = nil
-	q.back = nil
+	q.front, q.back = nil, nil
+	q.waiter.Add(-q.size)
 	q.size = 0
 }
 

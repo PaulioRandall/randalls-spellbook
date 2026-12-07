@@ -152,6 +152,8 @@ func (a *App) Emit(eventType string, args ...any) {
 	})
 }
 
+// processEvent is called automatically by eventQueue when
+// items are pushed on.
 func (a *App) processEvent(ev Event) {
 	// TODO: Call JS event listeners
 	// There's no sync webview call. We may have to:

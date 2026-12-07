@@ -24,25 +24,25 @@ func Test_Queue_Push_Take(t *testing.T) {
 	var ok bool
 	var nilEntry *queueEntry[string]
 
-	act, ok = q.Take()
+	act, ok = q.Pull()
 	require.Equal(t, true, ok)
 	require.Equal(t, "A", act)
 	require.Equal(t, expC, q.back)
 	require.Equal(t, expB, q.front)
 
-	act, ok = q.Take()
+	act, ok = q.Pull()
 	require.Equal(t, true, ok)
 	require.Equal(t, "B", act)
 	require.Equal(t, expC, q.back)
 	require.Equal(t, expC, q.front)
 
-	act, ok = q.Take()
+	act, ok = q.Pull()
 	require.Equal(t, true, ok)
 	require.Equal(t, "C", act)
 	require.Equal(t, nilEntry, q.back)
 	require.Equal(t, nilEntry, q.front)
 
-	act, ok = q.Take()
+	act, ok = q.Pull()
 	require.Equal(t, false, ok)
 	require.Equal(t, "", act)
 }

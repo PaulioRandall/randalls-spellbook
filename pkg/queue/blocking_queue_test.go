@@ -24,19 +24,19 @@ func Test_BlockingQueue_Push_Take(t *testing.T) {
 	var ok bool
 	var nilEntry *blockingQueueEntry[string]
 
-	act, ok = q.Take()
+	act, ok = q.Pull()
 	require.Equal(t, true, ok)
 	require.Equal(t, "A", act)
 	require.Equal(t, expC, q.back)
 	require.Equal(t, expB, q.front)
 
-	act, ok = q.Take()
+	act, ok = q.Pull()
 	require.Equal(t, true, ok)
 	require.Equal(t, "B", act)
 	require.Equal(t, expC, q.back)
 	require.Equal(t, expC, q.front)
 
-	act, ok = q.Take()
+	act, ok = q.Pull()
 	require.Equal(t, true, ok)
 	require.Equal(t, "C", act)
 	require.Equal(t, nilEntry, q.back)
@@ -63,7 +63,7 @@ func Test_BlockingQueue_Take_async(t *testing.T) {
 
 	go func() {
 		for i := 0; i < 3; i++ {
-			s, _ := q.Take()
+			s, _ := q.Pull()
 			act = append(act, s)
 		}
 		close(done)
@@ -83,6 +83,6 @@ func Test_BlockingQueue_Unblock(t *testing.T) {
 	q := NewBlockingQueue[string]()
 
 	q.Unblock()
-	_, ok := q.Take()
+	_, ok := q.Pull()
 	require.Equal(t, false, ok)
 }
