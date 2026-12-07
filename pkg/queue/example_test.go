@@ -3,6 +3,7 @@ package queue
 import (
 	"fmt"
 	"strings"
+	"sync"
 )
 
 func Example() {
@@ -20,7 +21,7 @@ func Example() {
 	// xyz
 }
 
-func ExampleQueue_wait() {
+func ExampleQueue_Wait() {
 	q := Queue[string]{}
 
 	q.Push("abc")
@@ -54,6 +55,38 @@ func ExampleProcessQueue() {
 	// Output:
 	// ABC
 	// XYZ
+}
+
+func ExampleProcessQueue_Await() {
+	q := NewProcessQueue[string](func(s string) {
+		// Meh
+	})
+
+	go q.Push("X", "Y", "Z")
+
+	// Will wait for items "A", "B", and "C" to be processed
+	// but not "X", "Y", or "Z".
+	q.Await("A", "B", "C")
+}
+
+func ExampleProcessQueue_Awaitable() {
+	q1 := NewProcessQueue[string](func(s string) {
+		// Meh
+	})
+
+	q2 := NewProcessQueue[int](func(n int) {
+		// Meh
+	})
+
+	var awaiter sync.WaitGroup
+
+	q1.Awaitable(&awaiter, "A", "B", "C")
+	q2.Awaitable(&awaiter, 1, 2, 3)
+	q1.Push("X", "Y", "Z")
+
+	// Will wait for items "A", "B", "C", 1, 2, and 3 to be
+	// processed but not "X", "Y", or "Z".
+	awaiter.Wait()
 }
 
 func ExampleBlockingQueue() {

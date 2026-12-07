@@ -3,6 +3,7 @@ package queue
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 )
@@ -37,23 +38,23 @@ func Test_ProcessQueue_List(t *testing.T) {
 	require.Equal(t, exp, q.List())
 }
 
-func Test_UpdateProcessor(t *testing.T) {
-	act := []string{}
+func Test_ProcessQueue_Await_1(t *testing.T) {
+	var before time.Time
+	var after time.Time
 
 	q := NewProcessQueue[string](func(s string) {
-		act = append(act, strings.ToUpper(s))
+		time.Sleep(35 * time.Millisecond)
 	})
 
-	q.Push("abc")
-	q.Wait()
+	before = time.Now()
+	q.Await("A", "B", "C")
+	after = time.Now()
 
-	q = UpdateProcessor(q, func(s string) {
-		act = append(act, strings.ToLower(s))
-	})
+	// q.Await should take over 100ms before it resumes.
+	// We add 100ms to the before time and it should still
+	// be less than the after time.
 
-	q.Push("XYZ")
-	q.Wait()
-
-	exp := []string{"ABC", "xyz"}
-	require.Equal(t, exp, act)
+	hundredMS, _ := time.ParseDuration("100ms")
+	stillBefore := before.Add(hundredMS)
+	require.Equal(t, true, stillBefore.Before(after))
 }

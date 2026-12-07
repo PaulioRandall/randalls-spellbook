@@ -5,8 +5,9 @@ import (
 )
 
 type processQueueEntry[T any] struct {
-	item T
-	next *processQueueEntry[T]
+	item    T
+	next    *processQueueEntry[T]
+	awaiter *sync.WaitGroup
 }
 
 // ProcessQueue sequentially and asynchronously processes
@@ -20,15 +21,15 @@ type processQueueEntry[T any] struct {
 // locked during processing enabling further pushing and
 // other activities.
 type ProcessQueue[T any] struct {
-	processor  func(T)
-	front      *processQueueEntry[T]
-	back       *processQueueEntry[T]
-	size       int
-	mutex      sync.Mutex
-	waiter     sync.WaitGroup
-	waiterHalt sync.WaitGroup
-	running    bool
-	halted     bool
+	processor func(T)
+	front     *processQueueEntry[T]
+	back      *processQueueEntry[T]
+	size      int
+	mutex     sync.Mutex
+	waiter    sync.WaitGroup
+	waiterGo  sync.WaitGroup
+	running   bool
+	halted    bool
 }
 
 // NewProcessQueue initialises with the passed processing
@@ -43,46 +44,54 @@ func NewProcessQueue[T any](processor func(T)) *ProcessQueue[T] {
 	}
 }
 
-// UpdateProcessor creates a new process queue with the
-// given processor function and moves the contents of q to
-// the new queue. The old queue will be empty but still
-// usable.
-func UpdateProcessor[T any](q *ProcessQueue[T], processor func(T)) *ProcessQueue[T] {
-	if q == nil {
-		panic("ProcessQueue 'q' cannot be nil")
-	}
-
-	if processor == nil {
-		panic("Item process function 'processor' cannot be nil")
-	}
-
-	q.mutex.Lock()
-	defer q.mutex.Unlock()
-
-	q2 := &ProcessQueue[T]{
-		processor: processor,
-		front:     q.front,
-		back:      q.back,
-		size:      q.size,
-	}
-
-	q.front = nil
-	q.back = nil
-	q.size = 0
-
-	return q2
-}
-
 // Push adds items to the back of the queue. The items are
 // added in the order passed.
 func (q *ProcessQueue[T]) Push(items ...T) {
 	q.mutex.Lock()
 	defer q.mutex.Unlock()
+	q.push(items, nil)
+}
 
+// Await adds items to the back of the queue then execution
+// is suspended until all those items have been processed.
+//
+// Execution will resume after the last item has been
+// processed so the queue can be used for prerequsite
+// processing without the user needing to import sync
+// package and manually manage wait groups.
+func (q *ProcessQueue[T]) Await(items ...T) {
+	var awaiter sync.WaitGroup
+	q.Awaitable(&awaiter, items...)
+	awaiter.Wait()
+}
+
+// Awaitable adds items to the back of the queue and adds
+// the number of items to the awaiter (sync.WaitGroup).
+// awaiter.Done is called after each item has been
+// processed. Callers can call awaiter.Wait to suspend
+// execution until all their items have been processed.
+//
+// While the user must import sync and create a WaitGroup,
+// the counter management is handled by the queue. Users
+// must avoid calling awaiter.Add or awaiter.Done
+// manually unless they like massive headaches. However, it
+// is safe to use awaiter.Go or pass awaiter to other
+// process queues.
+func (q *ProcessQueue[T]) Awaitable(awaiter *sync.WaitGroup, items ...T) {
+	q.mutex.Lock()
+
+	awaiter.Add(len(items))
+	q.push(items, awaiter)
+
+	q.mutex.Unlock()
+}
+
+func (q *ProcessQueue[T]) push(items []T, awaiter *sync.WaitGroup) {
 	for _, item := range items {
 		entry := &processQueueEntry[T]{
-			item: item,
-			next: nil,
+			item:    item,
+			next:    nil,
+			awaiter: awaiter,
 		}
 
 		if q.size == 0 {
@@ -98,7 +107,7 @@ func (q *ProcessQueue[T]) Push(items ...T) {
 
 	if !q.halted && !q.running {
 		q.running = true
-		q.waiterHalt.Go(q.run)
+		q.waiterGo.Go(q.run)
 	}
 }
 
@@ -106,12 +115,15 @@ func (q *ProcessQueue[T]) run() {
 	q.mutex.Lock()
 
 	for !q.halted && q.size > 0 {
-		item := q.pluck()
+		item, awaiter := q.pluck()
 
 		q.mutex.Unlock()
 		q.process(item)
 		q.mutex.Lock()
 
+		if awaiter != nil {
+			awaiter.Done()
+		}
 		q.waiter.Done()
 	}
 
@@ -119,7 +131,7 @@ func (q *ProcessQueue[T]) run() {
 	q.mutex.Unlock()
 }
 
-func (q *ProcessQueue[T]) pluck() T {
+func (q *ProcessQueue[T]) pluck() (T, *sync.WaitGroup) {
 	entry := q.front
 	q.size--
 
@@ -129,7 +141,7 @@ func (q *ProcessQueue[T]) pluck() T {
 		q.front = entry.next
 	}
 
-	return entry.item
+	return entry.item, entry.awaiter
 }
 
 func (q *ProcessQueue[T]) process(item T) {
@@ -160,7 +172,7 @@ func (q *ProcessQueue[T]) Wait() {
 // [ProcessQueue.Wait] if you only want to wait on a
 // non-empty queue.
 func (q *ProcessQueue[T]) WaitOnProcessing() {
-	q.waiterHalt.Wait()
+	q.waiterGo.Wait()
 }
 
 // Halt prevents the processing of queue items until
@@ -189,7 +201,7 @@ func (q *ProcessQueue[T]) Continue() {
 
 	if !q.running && q.size > 0 {
 		q.running = true
-		q.waiterHalt.Go(q.run)
+		q.waiterGo.Go(q.run)
 	}
 }
 
@@ -198,9 +210,11 @@ func (q *ProcessQueue[T]) Clear() {
 	q.mutex.Lock()
 	defer q.mutex.Unlock()
 
-	q.front, q.back = nil, nil
-	q.waiter.Add(-q.size)
-	q.size = 0
+	for q.size > 0 {
+		_, awaiter := q.pluck()
+		awaiter.Done()
+		q.waiter.Done()
+	}
 }
 
 // List returns the queue as a list of items. The queue is
