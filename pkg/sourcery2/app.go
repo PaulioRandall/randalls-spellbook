@@ -1,6 +1,7 @@
 package sourcery
 
 import (
+	"log"
 	"net"
 	"net/http"
 
@@ -29,7 +30,7 @@ type App struct {
 	state AppState
 	done  chan bool
 
-	errorQueue *queue.Queue[error]
+	errorQueue *queue.ProcessQueue[error]
 
 	messageHandlers map[string]MessageHandler
 
@@ -56,9 +57,8 @@ func NewApp() App {
 		height: 600,
 
 		// Runtime
-		state:      AppStateInit,
-		done:       make(chan bool),
-		errorQueue: &queue.Queue[error]{},
+		state: AppStateInit,
+		done:  make(chan bool),
 
 		messageHandlers: map[string]MessageHandler{},
 
@@ -70,6 +70,7 @@ func NewApp() App {
 		serverDone:      make(chan bool),
 	}
 
+	a.errorQueue = queue.NewProcessQueue(defaultErrorProcessor)
 	a.eventQueue = queue.NewProcessQueue(a.processEvent)
 	return a
 }
@@ -85,30 +86,37 @@ func (a *App) EmitError(e error) {
 	// Have a function to allow users to set the processing queue function.
 }
 
-func (a *App) Errors() []error {
-	return a.errorQueue.List()
-}
-
-// --- Config ---
-
-// Watch enables debug mode.
+// Watch enables debug mode. Panic ensues if the app is not
+// in the initialisation state.
 func (a *App) Watch() {
+	if a.state > AppStateInit {
+		panic("Can't do that after the app has launched")
+	}
+
 	a.debug = true
 }
 
-// WindowTitle sets application title.
+// WindowTitle sets application title. Panic ensues if the
+// app is not in the initialisation state.
 func (a *App) WindowTitle(title string) {
+	if a.state > AppStateInit {
+		panic("Can't do that after the app has launched")
+	}
+
 	a.title = title
 }
 
 // WindowSize sets the initial size of the application
-// window.
+// window. Panic ensues if the app is not in the
+// initialisation state.
 func (a *App) WindowSize(width, height int) {
+	if a.state > AppStateInit {
+		panic("Can't do that after the app has launched")
+	}
+
 	a.width = width
 	a.height = height
 }
-
-// --- Application ---
 
 func (a *App) State() AppState {
 	return a.state
@@ -194,4 +202,8 @@ func (a *App) Liberate() {
 // finished cleaning up.
 func (a *App) LayLow() {
 	<-a.done
+}
+
+func defaultErrorProcessor(e error) {
+	log.Println(e)
 }

@@ -11,9 +11,9 @@ type processQueueEntry[T any] struct {
 }
 
 // ProcessQueue sequentially and asynchronously processes
-// items pushed onto it. Ensure the processor function
-// recovers from panics as they are recovered from and
-// ignored by the processing goroutine.
+// items pushed onto it. Ensure the passed processor
+// function recovers from panics as the queue will silently
+// recover and ignore the result.
 //
 // Rather than signalling with sync.Cond, a goroutine is
 // created when items are pushed on and exits when the
@@ -33,7 +33,7 @@ type ProcessQueue[T any] struct {
 }
 
 // NewProcessQueue initialises with the passed processing
-// function.
+// function. Panic ensues if processor is nil.
 func NewProcessQueue[T any](processor func(T)) *ProcessQueue[T] {
 	if processor == nil {
 		panic("Item process function 'processor' must not be nil")
@@ -42,6 +42,18 @@ func NewProcessQueue[T any](processor func(T)) *ProcessQueue[T] {
 	return &ProcessQueue[T]{
 		processor: processor,
 	}
+}
+
+// SetProcessor sets the function that processes queue
+// items. Panic ensues if processor is nil.
+func (q *ProcessQueue[T]) SetProcessor(processor func(T)) {
+	if processor == nil {
+		panic("Item process function 'processor' must not be nil")
+	}
+
+	q.mutex.Lock()
+	q.processor = processor
+	q.mutex.Unlock()
 }
 
 // Push adds items to the back of the queue. The items are
@@ -59,17 +71,23 @@ func (q *ProcessQueue[T]) Push(items ...T) {
 // processed so the queue can be used for prerequsite
 // processing without the user needing to import sync
 // package and manually manage wait groups.
+//
+// A call to [ProcessQueue.Clear] will decrement the
+// WaitGroup for each queue item ensuring execution
+// resumes.
 func (q *ProcessQueue[T]) Await(items ...T) {
 	var awaiter sync.WaitGroup
 	q.Awaitable(&awaiter, items...)
 	awaiter.Wait()
 }
 
-// Awaitable adds items to the back of the queue and adds
-// the number of items to the awaiter (sync.WaitGroup).
-// awaiter.Done is called after each item has been
-// processed. Callers can call awaiter.Wait to suspend
-// execution until all their items have been processed.
+// Awaitable adds items to the back of the queue and
+// increments awaiter (sync.WaitGroup) by the number of
+// items. The WaitGroup's Done function is called after
+// each item has been processed. Callers can call the
+// WaitGroup's Wait function to suspend execution until
+// all their items have been processed, whilst not having
+// to wait for other queue pushers.
 //
 // While the user must import sync and create a WaitGroup,
 // the counter management is handled by the queue. Users
@@ -77,13 +95,18 @@ func (q *ProcessQueue[T]) Await(items ...T) {
 // manually unless they like massive headaches. However, it
 // is safe to use awaiter.Go or pass awaiter to other
 // process queues.
+//
+// A call to [ProcessQueue.Clear] will decrement the
+// WaitGroup for each queue item ensuring execution
+// resumes.
 func (q *ProcessQueue[T]) Awaitable(awaiter *sync.WaitGroup, items ...T) {
 	q.mutex.Lock()
+	defer q.mutex.Unlock()
 
-	awaiter.Add(len(items))
+	if awaiter != nil {
+		awaiter.Add(len(items))
+	}
 	q.push(items, awaiter)
-
-	q.mutex.Unlock()
 }
 
 func (q *ProcessQueue[T]) push(items []T, awaiter *sync.WaitGroup) {
@@ -116,9 +139,10 @@ func (q *ProcessQueue[T]) run() {
 
 	for !q.halted && q.size > 0 {
 		item, awaiter := q.pluck()
+		process := q.process
 
 		q.mutex.Unlock()
-		q.process(item)
+		process(item)
 		q.mutex.Lock()
 
 		if awaiter != nil {
@@ -164,13 +188,13 @@ func (q *ProcessQueue[T]) Wait() {
 	q.waiter.Wait()
 }
 
-// WaitOnProcessing suspends execution until queue's
+// WaitOnProcessing suspends execution until the queue's
 // processing goroutine exits.
 //
 // This will either be because there are no more items in
 // queue or processing was explicitly halted. Use
-// [ProcessQueue.Wait] if you only want to wait on a
-// non-empty queue.
+// [ProcessQueue.Wait] if you only want to wait for an
+// empty queue.
 func (q *ProcessQueue[T]) WaitOnProcessing() {
 	q.waiterGo.Wait()
 }
@@ -179,8 +203,8 @@ func (q *ProcessQueue[T]) WaitOnProcessing() {
 // [ProcessQueue.Continue] is called.
 func (q *ProcessQueue[T]) Halt() {
 	q.mutex.Lock()
-	defer q.mutex.Unlock()
 	q.halted = true
+	q.mutex.Unlock()
 }
 
 // Halted returns true if processing has been halted.

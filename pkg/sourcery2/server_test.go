@@ -38,12 +38,14 @@ func Test_server_1(t *testing.T) {
 	// Does server workflow work.
 
 	a := NewApp()
+	a.errorQueue.Halt()
+
 	a.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		// Meh
 	})
 
 	a.setupServer()
-	require.Equal(t, []error(nil), a.Errors())
+	require.Equal(t, 0, a.errorQueue.Size())
 
 	go a.runServer()
 
@@ -52,5 +54,5 @@ func Test_server_1(t *testing.T) {
 
 	a.shutdownServer()
 
-	require.Equal(t, []error(nil), a.Errors())
+	require.Equal(t, 0, a.errorQueue.Size())
 }

@@ -64,8 +64,7 @@ func ExampleProcessQueue_Await() {
 
 	go q.Push("X", "Y", "Z")
 
-	// Will wait for items "A", "B", and "C" to be processed
-	// but not "X", "Y", or "Z".
+	// Will wait for items A, B, C but not X, Y, Z.
 	q.Await("A", "B", "C")
 }
 
@@ -84,8 +83,7 @@ func ExampleProcessQueue_Awaitable() {
 	q2.Awaitable(&awaiter, 1, 2, 3)
 	q1.Push("X", "Y", "Z")
 
-	// Will wait for items "A", "B", "C", 1, 2, and 3 to be
-	// processed but not "X", "Y", or "Z".
+	// Will wait for items A, B, C, 1, 2, 3 but not X, Y, Z.
 	awaiter.Wait()
 }
 
