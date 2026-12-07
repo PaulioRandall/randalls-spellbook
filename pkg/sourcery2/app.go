@@ -75,15 +75,20 @@ func NewApp() App {
 	return a
 }
 
-// EmitError adds an error to the error queue if it's not
-// nil.
-func (a *App) EmitError(e error) {
+// Error adds an error to the error queue if it's not
+// nil. The app will also put internal errors on the
+// queue. Use [App.SetErrorProcessor] to set the handler
+// for the queue. By default, errors are logged.
+func (a *App) Error(e error) {
 	if e != nil {
 		a.errorQueue.Push(e)
 	}
-	// TODO: have some way for user to process errors.
-	// Use a processing queue that defaults to logging the error.
-	// Have a function to allow users to set the processing queue function.
+}
+
+// SetErrorProcessor sets the function that processes items
+// sent to the error queue through [App.Error].
+func (a *App) SetErrorProcessor(processor func(error)) {
+	a.errorQueue.SetProcessor(processor)
 }
 
 // Watch enables debug mode. Panic ensues if the app is not
@@ -156,7 +161,7 @@ func (a *App) startWebview() {
 	a.webview.Navigate(a.serverAddress)
 
 	e := a.bindServices()
-	a.EmitError(e)
+	a.Error(e)
 
 	if e == nil {
 		a.webview.Run()

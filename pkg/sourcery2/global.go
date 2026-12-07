@@ -6,7 +6,23 @@ import (
 
 var globalApp = NewApp()
 
-// --- Config ---
+// --- App ---
+
+// Error adds an error to the error queue if it's not
+// nil. The app will also put internal errors on the
+// queue. Use [SetErrorProcessor] to set the handler
+// for the queue. By default, errors are logged.
+func Error(e error) {
+	if e != nil {
+		globalApp.Error(e)
+	}
+}
+
+// SetErrorProcessor sets the function that processes items
+// sent to the error queue through [Error].
+func SetErrorProcessor(processor func(error)) {
+	globalApp.SetErrorProcessor(processor)
+}
 
 // Watch enables debug mode.
 func Watch() {

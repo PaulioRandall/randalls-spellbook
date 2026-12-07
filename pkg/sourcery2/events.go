@@ -192,7 +192,7 @@ func (a *App) callEventListener(
 				key.eventType,
 				r,
 			)
-			a.EmitError(e)
+			a.Error(e)
 		}
 
 		if value.removeOnDispatch {
