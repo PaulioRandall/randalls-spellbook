@@ -20,8 +20,8 @@ printUsage() {
 	println "\t" "./godo [--noclear] tidy      " "\t\t" "Tidy Go mod"
 	println "\t" "./godo [--noclear] fmt       " "\t\t" "Format all Go code"
 	println "\t" "./godo [--noclear] test      " "\t\t" "tidy -> format -> test -> vet"
-	println "\t" "./godo [--noclear] audit     " "\t\t" "tidy -> format -> test -> vet"
-	println "\t" "./godo [--noclear] cleanaudit" "\t\t" "clean -> tidy -> format -> test -> vet"
+	println "\t" "./godo [--noclear] audit     " "\t\t" "tidy -> format -> test -> vet -> ui audit"
+	println "\t" "./godo [--noclear] cleanaudit" "\t\t" "clean -> tidy -> format -> test -> vet -> ui audit"
 	println "\t" "./godo [--noclear] dev       " "\t\t" "Build UI & start the app in dev mode"
 	println "\t" "./godo [--noclear] run       " "\t\t" "Starts the app in dev mode (when build not needed)"
 }
