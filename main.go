@@ -7,7 +7,7 @@ import (
 	"net/http"
 
 	_ "github.com/PaulioRandall/randalls-spellbook/business"
-	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery"
+	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery2"
 )
 
 //go:embed ui/build/*
@@ -19,17 +19,10 @@ func main() {
 		log.Fatal(e)
 	}
 
-	sourcery.Append(
-		sourcery.OptionDebug(true),
-		sourcery.OptionTitle("Randall's Spellbook"),
-		sourcery.OptionSize(1000, 600),
-		sourcery.OptionServer("/", http.FileServerFS(uiFiles)),
-	)
+	sourcery.Debug()
+	sourcery.Title("Randall's Spellbook")
+	sourcery.Size(1000, 720)
+	sourcery.Handle("/", http.FileServerFS(uiFiles))
 
-	app := sourcery.DefaultApp()
-
-	e = app.Run()
-	if e != nil {
-		log.Fatal(e)
-	}
+	sourcery.Launch()
 }

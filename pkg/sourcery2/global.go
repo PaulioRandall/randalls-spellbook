@@ -24,20 +24,20 @@ func SetErrorProcessor(processor func(error)) {
 	globalApp.SetErrorProcessor(processor)
 }
 
-// Watch enables debug mode.
-func Watch() {
-	globalApp.Watch()
+// Debug enables debug mode.
+func Debug() {
+	globalApp.Debug()
 }
 
-// WindowTitle sets application window title.
-func WindowTitle(title string) {
-	globalApp.WindowTitle(title)
+// Title sets application window title.
+func Title(title string) {
+	globalApp.Title(title)
 }
 
-// WindowSize sets the initial size of the application
+// Size sets the initial size of the application
 // window.
-func WindowSize(width, height int) {
-	globalApp.WindowSize(width, height)
+func Size(width, height int) {
+	globalApp.Size(width, height)
 }
 
 // Wipe replaces the global app with a fresh instance.

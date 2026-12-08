@@ -93,9 +93,9 @@ func (a *App) SetErrorProcessor(processor func(error)) {
 	a.errorQueue.SetProcessor(processor)
 }
 
-// Watch enables debug mode. Panic ensues if the app is not
+// Debug enables debug mode. Panic ensues if the app is not
 // in the initialisation state.
-func (a *App) Watch() {
+func (a *App) Debug() {
 	if a.state > AppStateInit {
 		panic("Can't do that after the app has launched")
 	}
@@ -103,9 +103,9 @@ func (a *App) Watch() {
 	a.debug = true
 }
 
-// WindowTitle sets application title. Panic ensues if the
+// Title sets application title. Panic ensues if the
 // app is not in the initialisation state.
-func (a *App) WindowTitle(title string) {
+func (a *App) Title(title string) {
 	if a.state > AppStateInit {
 		panic("Can't do that after the app has launched")
 	}
@@ -113,10 +113,10 @@ func (a *App) WindowTitle(title string) {
 	a.title = title
 }
 
-// WindowSize sets the initial size of the application
+// Size sets the initial size of the application
 // window. Panic ensues if the app is not in the
 // initialisation state.
-func (a *App) WindowSize(width, height int) {
+func (a *App) Size(width, height int) {
 	if a.state > AppStateInit {
 		panic("Can't do that after the app has launched")
 	}
@@ -158,9 +158,8 @@ func (a *App) Launch() {
 	a.runWebview()
 	// *** APP STOP ***
 
-	a.shutdownServer()
-
 	a.cleanUpWebview()
+	a.shutdownServer()
 	a.cleanUpServer()
 }
 
@@ -168,7 +167,7 @@ func (a *App) setupWebview() {
 	a.webview = engine.New(a.debug)
 	a.webview.SetTitle(a.title)
 	a.webview.SetSize(a.width, a.height, engine.HintNone)
-	a.webview.Navigate(a.serverAddress)
+	a.webview.Navigate("http://" + a.serverAddress)
 	a.webview.Init(`const Go = {}`)
 }
 

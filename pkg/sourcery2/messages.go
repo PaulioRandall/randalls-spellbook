@@ -14,6 +14,13 @@ type Message struct {
 	args    []any
 }
 
+func MakeMessage(address string, args ...any) Message {
+	return Message{
+		address,
+		args,
+	}
+}
+
 // Address returns the message's target address.
 func (msg Message) Address() string {
 	return msg.address

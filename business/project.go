@@ -1,7 +1,8 @@
 package business
 
 import (
-	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery"
+	"github.com/PaulioRandall/randalls-spellbook/pkg/sin"
+	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery2"
 	"github.com/PaulioRandall/randalls-spellbook/pkg/stormy"
 )
 
@@ -14,25 +15,41 @@ type Project struct {
 func init() {
 	p := &Project{}
 
-	sourcery.Append(
-		sourcery.OptionServer("/media/", p),
-		sourcery.OptionNamedEntity("Project", p),
-		sourcery.OptionListener(p),
-	)
+	sourcery.HandleFunc("/media/", ServeMedia)
+
+	sourcery.Respond("Project.Open", p.Open)
+	sourcery.Respond("Project.Close", p.Close)
+	sourcery.Respond("Project.Path", p.Path)
+	sourcery.Respond("Project.ListMedia", p.ListMedia)
+	sourcery.Respond("Project.GetMediaById", p.GetMediaById)
+	sourcery.Respond("Project.DeleteMedia", p.DeleteMedia)
 }
 
-func (p *Project) OnEvent(ev sourcery.Event) {
-	switch ev.Type() {
-	case sourcery.EventTypeUnload: // Clean up.
-		if e := p.Close(); e != nil {
-			panic(e)
-		}
+func (p *Project) Open(msg sourcery.Message) (any, error) {
+	path, ok := msg.Arg[string](0)
+
+	if !ok {
+		return nil, sin.Err("Message to Project.Open is missing path")
 	}
+
+	if p.db != nil {
+		p.Close(sourcery.Message{})
+	}
+
+	db, e := stormy.Open(path)
+
+	if e != nil {
+		return nil, e
+	}
+
+	p.path = path
+	p.db = db
+	return nil, nil
 }
 
-func (p *Project) Close() error {
+func (p *Project) Close(_ sourcery.Message) (any, error) {
 	if p.db == nil {
-		return nil
+		return nil, nil
 	}
 
 	defer func() {
@@ -40,27 +57,9 @@ func (p *Project) Close() error {
 		p.db = nil
 	}()
 
-	return p.db.Close()
+	return nil, p.db.Close()
 }
 
-func (p *Project) Open(path string) error {
-	if p.db != nil {
-		p.Close()
-	}
-
-	db, e := stormy.Open(path)
-
-	if e != nil {
-		return e
-	}
-
-	p.path = path
-	p.db = db
-	return nil
+func (p *Project) Path(_ sourcery.Message) (any, error) {
+	return p.path, nil
 }
-
-func (p *Project) Path() string {
-	return p.path
-}
-
-var _ sourcery.Listener = &Project{}

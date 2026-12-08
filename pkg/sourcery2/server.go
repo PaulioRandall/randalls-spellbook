@@ -78,7 +78,7 @@ func (a *App) shutdownServer() {
 	if a.server != nil {
 		a.Error(a.server.Close())
 	} else {
-		// Close manually.
+		// Needs manual close.
 		close(a.serverDone)
 	}
 }

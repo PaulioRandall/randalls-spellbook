@@ -3,10 +3,11 @@ package business
 import (
 	"errors"
 	"log"
-	"net/http"
-	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/PaulioRandall/randalls-spellbook/pkg/sin"
+	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery2"
 )
 
 // MediaTypeVideo is only used by video implementations
@@ -93,11 +94,13 @@ func (p *Project) GetCurrentMediaId() string {
 	return p.currentMediaId
 }
 
-func (p *Project) GetCurrentMedia() (Media, error) {
+func (p *Project) GetCurrentMedia() (any, error) {
 	if p.currentMediaId == "" {
-		return Media{}, nil
+		return nil, nil
 	} else {
-		return p.GetMediaById(p.currentMediaId)
+		return p.GetMediaById(
+			sourcery.MakeMessage("", p.currentMediaId),
+		)
 	}
 }
 
@@ -107,7 +110,11 @@ func (p *Project) SetCurrentMedia(id string) error {
 		return nil
 	}
 
-	m, e := p.GetMediaById(id)
+	mAny, e := p.GetMediaById(
+		sourcery.MakeMessage("", id),
+	)
+	m, _ := mAny.(Media)
+
 	if e != nil {
 		return e
 	}
@@ -122,109 +129,33 @@ func (p *Project) SetCurrentMedia(id string) error {
 	return nil
 }
 
-func (p *Project) ListMedia() ([]Media, error) {
+func (p *Project) ListMedia(_ sourcery.Message) (any, error) {
 	return p.db.List(Media{}, "")
 }
 
-func (p *Project) AddMedia(media Media) (Media, error) {
-	media, e := media.Clean()
+func (p *Project) AddMedia(m Media) (any, error) {
+	m, e := m.Clean()
 	if e == nil {
-		e = p.db.Put(media)
+		e = p.db.Put(m)
 	}
-	return media, e
+	return any(m), e
 }
 
-func (p *Project) GetMediaById(id string) (Media, error) {
+func (p *Project) GetMediaById(msg sourcery.Message) (any, error) {
+	id, ok := msg.Arg[string](0)
+	if !ok {
+		sin.Err("Project.GetMediaById requires an 'id'")
+	}
+
 	m, _, e := p.db.Get(Media{}, "EntityId = ?", id)
-	return m, e
+	return any(m), e
 }
 
-func (p *Project) DeleteMedia(id string) error {
-	return p.db.Delete(Media{}, "EntityId = ?", id)
-}
-
-type Res = http.ResponseWriter
-
-func (p *Project) ServeHTTP(w Res, r *http.Request) {
-	entityId := r.URL.Query().Get("entity_id")
-	if entityId == "" {
-		httpErrBadIdParam(w)
-		return
+func (p *Project) DeleteMedia(msg sourcery.Message) (any, error) {
+	id, ok := msg.Arg[string](0)
+	if !ok {
+		sin.Err("Project.DeleteMedia requires an 'id'")
 	}
 
-	media, e := p.GetMediaById(entityId)
-	if e != nil {
-		httpErrMediaLookup(w, e)
-		return
-	}
-
-	if media == (Media{}) {
-		httpErrMediaNotFound(w)
-		return
-	}
-
-	file, e := os.Open(media.LocalPath)
-	if e != nil {
-		// TODO: Create different response based on Not Found
-		//       error and access error.
-		httpErrMediaFileNotFound(w, e)
-		return
-	}
-
-	defer file.Close()
-
-	info, e := file.Stat()
-	if e != nil {
-		httpErrMediaFileAccess(w, e)
-		return
-	}
-
-	http.ServeContent(w, r, info.Name(), info.ModTime(), file)
+	return nil, p.db.Delete(Media{}, "EntityId = ?", id)
 }
-
-func httpErrBadIdParam(w Res) {
-	http.Error(
-		w,
-		"Missing or invalid entity ID parameter",
-		http.StatusBadRequest,
-	)
-}
-
-func httpErrMediaLookup(w Res, e error) {
-	log.Println(e)
-	http.Error(
-		w,
-		"Error looking up media",
-		http.StatusInternalServerError,
-	)
-}
-
-func httpErrMediaNotFound(w Res) {
-	http.Error(
-		w,
-		"Could not find media by ID",
-		http.StatusNotFound,
-	)
-}
-
-func httpErrMediaFileNotFound(w Res, e error) {
-	// TODO: Create different response based on Not Found
-	//       error and access error.
-	log.Println(e)
-	http.Error(
-		w,
-		"Media in database, but could not find media file",
-		http.StatusNotFound,
-	)
-}
-
-func httpErrMediaFileAccess(w Res, e error) {
-	log.Println(e)
-	http.Error(
-		w,
-		"Could not read media file stats",
-		http.StatusInternalServerError,
-	)
-}
-
-var _ http.Handler = &Project{}

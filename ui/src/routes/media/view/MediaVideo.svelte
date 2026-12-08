@@ -20,7 +20,7 @@
 	let media = $state(null)
 
 	onMount(() => {
-		Go('Project.GetMediaById', entityId) //
+		Go.Request('Project.GetMediaById', entityId) //
 			.then((result) => (media = result))
 			.catch(console.error)
 	})
