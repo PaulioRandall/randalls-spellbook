@@ -40,22 +40,16 @@ func (a *App) Address() string {
 	return a.serverAddress
 }
 
-func (a *App) setupServer() {
-	var e error
-
+func (a *App) setupServer() (e error) {
 	// Create listener on a random loopback port.
 	a.serverListener, e = net.Listen("tcp4", "127.0.0.1:0")
-	a.Error(e)
 
 	if e != nil {
-		close(a.serverDone)
-		return
+		return e
 	}
 
 	a.serverAddress = a.serverListener.Addr().(*net.TCPAddr).String()
-}
 
-func (a *App) runServer() {
 	mux := http.NewServeMux()
 	for path, handler := range a.serverEndpoints {
 		mux.Handle(path, handler)
@@ -69,28 +63,31 @@ func (a *App) runServer() {
 		MaxHeaderBytes:    16 << 10, // 16 KiB
 	}
 
-	// Blocks until server is terminated or fails to start.
+	return nil
+}
+
+func (a *App) runServer() {
 	e := a.server.Serve(a.serverListener)
 	if !errors.Is(e, http.ErrServerClosed) {
 		a.Error(e)
 	}
-
 	close(a.serverDone)
 }
 
 func (a *App) shutdownServer() {
 	if a.server != nil {
-		e := a.server.Close()
-		a.Error(e)
+		a.Error(a.server.Close())
 	} else {
 		// Close manually.
 		close(a.serverDone)
 	}
+}
+
+func (a *App) cleanUpServer() {
+	<-a.serverDone
 
 	a.server = nil
 	a.serverAddress = ""
 	a.serverListener = nil
 	a.serverEndpoints = nil
-
-	<-a.serverDone
 }

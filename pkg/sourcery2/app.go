@@ -79,10 +79,12 @@ func NewApp() App {
 // nil. The app will also put internal errors on the
 // queue. Use [App.SetErrorProcessor] to set the handler
 // for the queue. By default, errors are logged.
-func (a *App) Error(e error) {
+func (a *App) Error(e error) bool {
 	if e != nil {
 		a.errorQueue.Push(e)
+		return true
 	}
+	return false
 }
 
 // SetErrorProcessor sets the function that processes items
@@ -135,37 +137,62 @@ func (a *App) Launch() {
 	// TODO: Add graceful shutdown mode that waits for
 	// termination goroutines.
 
-	a.setupServer()
-
-	if !a.errorQueue.Empty() {
-		go a.runServer()
-
-		a.startWebview()
+	// Server 1st because webview setup depends on it.
+	e := a.setupServer()
+	if a.Error(e) {
+		return
 	}
 
-	go a.shutdownServer()
-	a.eventQueue.Halt()
+	// Webview 2nd because the even and message busses depend
+	// on it.
+	a.setupWebview()
+
+	// Everything else last.
+	a.setupMessageBus()
+	a.setupEventBus()
+
+	defer a.finaliseAppExit()
+
+	// *** APP START ***
+	go a.runServer()
+	a.runWebview()
+	// *** APP STOP ***
+
+	a.shutdownServer()
 
 	a.cleanUpWebview()
-
-	a.state = AppStateTerminated
-
-	close(a.done)
+	a.cleanUpServer()
 }
 
-func (a *App) startWebview() {
+func (a *App) setupWebview() {
 	a.webview = engine.New(a.debug)
-
 	a.webview.SetTitle(a.title)
 	a.webview.SetSize(a.width, a.height, engine.HintNone)
 	a.webview.Navigate(a.serverAddress)
+	a.webview.Init(`const Go = {}`)
+}
 
-	e := a.bindServices()
-	a.Error(e)
-
-	if e == nil {
-		a.webview.Run()
+func (a *App) setupMessageBus() {
+	e := a.webview.Bind("_GoRequest", a.Request)
+	if !a.Error(e) {
+		a.webview.Init(`Go.Request = _GoRequest;`)
 	}
+}
+
+func (a *App) setupEventBus() {
+	e := a.webview.Bind("_GoEmit", a.Emit)
+	if !a.Error(e) {
+		a.webview.Init(`Go.Emit = _GoEmit;`)
+	}
+}
+
+func (a *App) runWebview() {
+	defer func() {
+		if r := recover(); r != nil {
+			// TODO: Add a.Error()?
+		}
+	}()
+	a.webview.Run()
 }
 
 func (a *App) cleanUpWebview() {
@@ -173,25 +200,9 @@ func (a *App) cleanUpWebview() {
 	a.webview = nil
 }
 
-func (a *App) bindServices() error {
-	e := a.webview.Bind("_GoRequest", a.Request)
-	if e != nil {
-		return e
-	}
-
-	e = a.webview.Bind("_GoEmit", a.Emit)
-	if e != nil {
-		return e
-	}
-
-	a.webview.Init(`
-		var Go = {
-			Request: _GoRequest,
-			Emit: _GoEmit,
-		}
-	`)
-
-	return nil
+func (a *App) finaliseAppExit() {
+	a.state = AppStateTerminated
+	close(a.done)
 }
 
 // Liberate terminates the application causing [Launch] to
