@@ -4,25 +4,18 @@ import (
 	"embed"
 	"io/fs"
 	"log"
-	"net/http"
 
-	_ "github.com/PaulioRandall/randalls-spellbook/business"
-	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery2"
+	app "github.com/PaulioRandall/randalls-spellbook/app"
 )
 
 //go:embed ui/build/*
 var webFiles embed.FS
 
 func main() {
-	uiFiles, e := fs.Sub(webFiles, "ui/build")
+	ui, e := fs.Sub(webFiles, "ui/build")
 	if e != nil {
 		log.Fatal(e)
 	}
 
-	sourcery.Debug()
-	sourcery.Title("Randall's Spellbook")
-	sourcery.Size(1000, 720)
-	sourcery.Handle("/", http.FileServerFS(uiFiles))
-
-	sourcery.Launch()
+	app.Run(ui)
 }

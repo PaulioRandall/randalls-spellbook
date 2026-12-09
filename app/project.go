@@ -1,4 +1,4 @@
-package business
+package app
 
 import (
 	"github.com/PaulioRandall/randalls-spellbook/pkg/sin"
