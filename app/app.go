@@ -8,9 +8,9 @@ import (
 )
 
 func Run(ui fs.FS) {
-	sourcery.Debug()
-	sourcery.Title("Randall's Spellbook")
-	sourcery.Size(1000, 720)
+	sourcery.OptionDebug()
+	sourcery.OptionTitle("Randall's Spellbook")
+	sourcery.OptionSize(1000, 720)
 	sourcery.Handle("/", http.FileServerFS(ui))
 	sourcery.Launch()
 }

@@ -1,4 +1,4 @@
-package sourcery
+package app
 
 import (
 	"testing"
@@ -14,7 +14,7 @@ func emptyHandler(_ Message) (any, error) {
 func Test_Respond_1(t *testing.T) {
 	// Registers message handler.
 
-	a := NewApp()
+	a := New()
 
 	a.Respond("abc", emptyHandler)
 
@@ -26,7 +26,7 @@ func Test_Respond_1(t *testing.T) {
 func Test_Respond_2(t *testing.T) {
 	// Panics when address used more than once.
 
-	a := NewApp()
+	a := New()
 
 	a.Respond("abc", emptyHandler)
 	require.Panics(t, func() {
@@ -37,7 +37,7 @@ func Test_Respond_2(t *testing.T) {
 func Test_Resign_1(t *testing.T) {
 	// Registers message handler.
 
-	a := NewApp()
+	a := New()
 
 	a.messageHandlers["abc"] = emptyHandler
 	a.Resign("abc")
@@ -47,7 +47,7 @@ func Test_Resign_1(t *testing.T) {
 func Test_Request_1(t *testing.T) {
 	// Responds to a request.
 
-	a := NewApp()
+	a := New()
 
 	a.Respond("abc", func(msg Message) (any, error) {
 		v, _ := msg.Arg[string](0)

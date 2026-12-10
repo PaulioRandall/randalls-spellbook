@@ -1,8 +1,7 @@
-package sourcery
+package app
 
 import (
 	"errors"
-	"maps"
 	"net"
 	"net/http"
 	"time"
@@ -12,7 +11,7 @@ import (
 // server. Panic ensues if the path is already assigned a
 // handler.
 func (a *App) Handle(path string, handler http.Handler) {
-	if a.state > AppStateInit {
+	if a.state > StateInit {
 		panic("Can't add handlers after app has started: " + path)
 	}
 
@@ -31,13 +30,10 @@ func (a *App) HandleFunc(path string, handler http.HandlerFunc) {
 	a.Handle(path, http.HandlerFunc(handler))
 }
 
-func (a *App) Handlers() map[string]http.Handler {
-	return maps.Clone(a.serverEndpoints)
-}
-
-// Address returns the server's schemeless root URL.
-func (a *App) Address() string {
-	return a.serverAddress
+// Host returns the listeners address, i.e. the server's
+// host and port (schemeless root url).
+func (a *App) Host() string {
+	return a.serverHost
 }
 
 func (a *App) setupServer() (e error) {
@@ -48,7 +44,7 @@ func (a *App) setupServer() (e error) {
 		return e
 	}
 
-	a.serverAddress = a.serverListener.Addr().(*net.TCPAddr).String()
+	a.serverHost = a.serverListener.Addr().(*net.TCPAddr).String()
 
 	mux := http.NewServeMux()
 	for path, handler := range a.serverEndpoints {
@@ -87,7 +83,7 @@ func (a *App) cleanUpServer() {
 	<-a.serverDone
 
 	a.server = nil
-	a.serverAddress = ""
+	a.serverHost = ""
 	a.serverListener = nil
 	a.serverEndpoints = nil
 }

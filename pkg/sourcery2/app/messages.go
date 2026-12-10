@@ -1,4 +1,4 @@
-package sourcery
+package app
 
 import (
 	"errors"
@@ -14,6 +14,9 @@ type Message struct {
 	args    []any
 }
 
+// MakeMessage returns a new message with the given address
+// and args. Only useful for calling your own functions
+// that implement [MessageHandler].
 func MakeMessage(address string, args ...any) Message {
 	return Message{
 		address,

@@ -1,4 +1,4 @@
-package sourcery
+package app
 
 import (
 	"fmt"
@@ -24,6 +24,16 @@ type EventListener = func(Event)
 type Event struct {
 	eventType string
 	args      []any
+}
+
+// MakeEvent returns a new event with the given event type
+// and args. Only useful for calling your own functions
+// that implement [EventListener].
+func MakeEvent(eventType string, args ...any) Event {
+	return Event{
+		eventType,
+		args,
+	}
 }
 
 // Type returns the event's type.
@@ -132,11 +142,11 @@ func (a *App) Off(nameSpace, eventType string) {
 	}
 }
 
-// Emit dispatches an event to all listeners, in the order
+// Offer dispatches an event to all listeners, in the order
 // they were registered, for the eventType. Nothing happens
 // if there are no handlers registered.
 //
-// Calling Emit adds a request to the event queue then
+// Calling Offer adds a request to the event queue then
 // returns. The event bus will process the queue in its
 // own time. Each listener for each posted event is run in
 // its own goroutine. The event bus waits for all
@@ -145,7 +155,7 @@ func (a *App) Off(nameSpace, eventType string) {
 // within listeners. It means listeners should not perform
 // long running activities as it will block event
 // processing.
-func (a *App) Emit(eventType string, args ...any) {
+func (a *App) Offer(eventType string, args ...any) {
 	a.eventQueue.Push(Event{
 		eventType,
 		args,

@@ -1,4 +1,4 @@
-package sourcery
+package app
 
 import (
 	"testing"
@@ -9,7 +9,7 @@ import (
 func Test_On_1(t *testing.T) {
 	// Registers event listener.
 
-	a := NewApp()
+	a := New()
 	a.On("bob", "clicked", func(_ Event) {
 		// Meh
 	})
@@ -30,7 +30,7 @@ func Test_On_1(t *testing.T) {
 func Test_On_2(t *testing.T) {
 	// Panics when a key is used more than once.
 
-	a := NewApp()
+	a := New()
 
 	a.On("bob", "clicked", nil)
 	require.Panics(t, func() {
@@ -41,7 +41,7 @@ func Test_On_2(t *testing.T) {
 func Test_Once_1(t *testing.T) {
 	// Registers event listener.
 
-	a := NewApp()
+	a := New()
 
 	a.Once("bob", "clicked", func(_ Event) {
 		// Meh
@@ -63,7 +63,7 @@ func Test_Once_1(t *testing.T) {
 func Test_Off_1(t *testing.T) {
 	// Removes event listener.
 
-	a := NewApp()
+	a := New()
 
 	key := listenerKey{
 		nameSpace: "bob",
@@ -78,7 +78,7 @@ func Test_Off_1(t *testing.T) {
 func Test_Off_2(t *testing.T) {
 	// Removes event listeners by name space.
 
-	a := NewApp()
+	a := New()
 
 	key1 := listenerKey{
 		nameSpace: "bob",
@@ -99,7 +99,7 @@ func Test_Off_2(t *testing.T) {
 func Test_Off_3(t *testing.T) {
 	// Removes event listeners by event type.
 
-	a := NewApp()
+	a := New()
 
 	key1 := listenerKey{
 		nameSpace: "bob",
@@ -120,7 +120,7 @@ func Test_Off_3(t *testing.T) {
 func Test_Emit_1(t *testing.T) {
 	// Tests a running event bus.
 
-	a := NewApp()
+	a := New()
 
 	var aliceArg any
 	aliceDone := make(chan bool)
@@ -136,7 +136,7 @@ func Test_Emit_1(t *testing.T) {
 		close(bobDone)
 	})
 
-	a.Emit("clicked", "123")
+	a.Offer("clicked", "123")
 
 	<-aliceDone
 	<-bobDone

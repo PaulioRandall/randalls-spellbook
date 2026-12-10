@@ -1,4 +1,4 @@
-package sourcery
+package app
 
 import (
 	"log"
@@ -11,12 +11,12 @@ import (
 	"github.com/PaulioRandall/randalls-spellbook/pkg/queue"
 )
 
-type AppState int
+type State int
 
 const (
-	AppStateInit AppState = iota
-	AppStateRunning
-	AppStateTerminated
+	StateInit State = iota
+	StateRunning
+	StateTerminated
 )
 
 type App struct {
@@ -27,7 +27,7 @@ type App struct {
 	height int
 
 	// Runtime
-	state AppState
+	state State
 	done  chan bool
 
 	errorQueue *queue.ProcessQueue[error]
@@ -41,14 +41,14 @@ type App struct {
 
 	serverEndpoints map[string]http.Handler
 	serverListener  net.Listener
-	serverAddress   string
+	serverHost      string
 	server          *http.Server
 	serverDone      chan bool
 
 	webview engine.WebView
 }
 
-func NewApp() App {
+func New() App {
 	a := App{
 		// Options
 		debug:  false,
@@ -57,7 +57,7 @@ func NewApp() App {
 		height: 600,
 
 		// Runtime
-		state: AppStateInit,
+		state: StateInit,
 		done:  make(chan bool),
 
 		messageHandlers: map[string]MessageHandler{},
@@ -70,9 +70,54 @@ func NewApp() App {
 		serverDone:      make(chan bool),
 	}
 
-	a.errorQueue = queue.NewProcessQueue(defaultErrorProcessor)
+	a.errorQueue = queue.NewProcessQueue(func(e error) {
+		log.Println(e)
+	})
 	a.eventQueue = queue.NewProcessQueue(a.processEvent)
 	return a
+}
+
+// OptionErrorProcessor sets the function that processes
+// items sent to the error queue through [App.Error].
+func (a *App) OptionErrorProcessor(processor func(error)) {
+	a.errorQueue.SetProcessor(processor)
+}
+
+// OptionDebug enables debug mode. Panic ensues if the app
+// is not in the initialisation state.
+func (a *App) OptionDebug() {
+	if a.state > StateInit {
+		panic("Can't do that after the app has launched")
+	}
+
+	a.debug = true
+}
+
+// OptionTitle sets application title. Panic ensues if the
+// app is not in the initialisation state.
+func (a *App) OptionTitle(title string) {
+	if a.state > StateInit {
+		panic("Can't do that after the app has launched")
+	}
+
+	a.title = title
+}
+
+// OptionSize sets the initial size of the application
+// window. Panic ensues if the app is not in the
+// initialisation state.
+func (a *App) OptionSize(width, height int) {
+	if a.state > StateInit {
+		panic("Can't do that after the app has launched")
+	}
+
+	a.width = width
+	a.height = height
+}
+
+// Status returns the current app state.
+func (a *App) Status() State {
+	return a.state
 }
 
 // Error adds an error to the error queue if it's not
@@ -87,52 +132,10 @@ func (a *App) Error(e error) bool {
 	return false
 }
 
-// SetErrorProcessor sets the function that processes items
-// sent to the error queue through [App.Error].
-func (a *App) SetErrorProcessor(processor func(error)) {
-	a.errorQueue.SetProcessor(processor)
-}
-
-// Debug enables debug mode. Panic ensues if the app is not
-// in the initialisation state.
-func (a *App) Debug() {
-	if a.state > AppStateInit {
-		panic("Can't do that after the app has launched")
-	}
-
-	a.debug = true
-}
-
-// Title sets application title. Panic ensues if the
-// app is not in the initialisation state.
-func (a *App) Title(title string) {
-	if a.state > AppStateInit {
-		panic("Can't do that after the app has launched")
-	}
-
-	a.title = title
-}
-
-// Size sets the initial size of the application
-// window. Panic ensues if the app is not in the
-// initialisation state.
-func (a *App) Size(width, height int) {
-	if a.state > AppStateInit {
-		panic("Can't do that after the app has launched")
-	}
-
-	a.width = width
-	a.height = height
-}
-
-func (a *App) State() AppState {
-	return a.state
-}
-
 // Launch starts the application and blocks until it exits.
 // Panic ensues if the application is already running.
 func (a *App) Launch() {
-	a.state = AppStateRunning
+	a.state = StateRunning
 
 	// TODO: Add graceful shutdown mode that waits for
 	// termination goroutines.
@@ -167,7 +170,7 @@ func (a *App) setupWebview() {
 	a.webview = engine.New(a.debug)
 	a.webview.SetTitle(a.title)
 	a.webview.SetSize(a.width, a.height, engine.HintNone)
-	a.webview.Navigate("http://" + a.serverAddress)
+	a.webview.Navigate("http://" + a.serverHost)
 	a.webview.Init(`const Go = {}`)
 }
 
@@ -179,9 +182,9 @@ func (a *App) setupMessageBus() {
 }
 
 func (a *App) setupEventBus() {
-	e := a.webview.Bind("_GoEmit", a.Emit)
+	e := a.webview.Bind("_GoOffer", a.Offer)
 	if !a.Error(e) {
-		a.webview.Init(`Go.Emit = _GoEmit;`)
+		a.webview.Init(`Go.Offer = _GoOffer;`)
 	}
 }
 
@@ -200,7 +203,7 @@ func (a *App) cleanUpWebview() {
 }
 
 func (a *App) finaliseAppExit() {
-	a.state = AppStateTerminated
+	a.state = StateTerminated
 	close(a.done)
 }
 
@@ -217,8 +220,4 @@ func (a *App) Liberate() {
 // finished cleaning up.
 func (a *App) LayLow() {
 	<-a.done
-}
-
-func defaultErrorProcessor(e error) {
-	log.Println(e)
 }

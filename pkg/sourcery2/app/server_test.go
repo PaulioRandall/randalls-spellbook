@@ -1,4 +1,4 @@
-package sourcery
+package app
 
 import (
 	"net/http"
@@ -14,7 +14,7 @@ var testHttpHandler = func(w http.ResponseWriter, r *http.Request) {
 func Test_Serve_1(t *testing.T) {
 	// Implicitly tests ServeHandler function too.
 	// Registers http handler.
-	a := NewApp()
+	a := New()
 
 	a.HandleFunc("/", testHttpHandler)
 
@@ -26,7 +26,7 @@ func Test_Serve_1(t *testing.T) {
 func Test_Serve_2(t *testing.T) {
 	// Implicitly tests ServeHandler function too.
 	// Panics when path used more than once.
-	a := NewApp()
+	a := New()
 
 	a.HandleFunc("/", testHttpHandler)
 	require.Panics(t, func() {
@@ -37,7 +37,7 @@ func Test_Serve_2(t *testing.T) {
 func Test_server_1(t *testing.T) {
 	// Does server workflow work.
 
-	a := NewApp()
+	a := New()
 	a.errorQueue.Halt()
 
 	a.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
@@ -49,7 +49,7 @@ func Test_server_1(t *testing.T) {
 
 	go a.runServer()
 
-	_, reqErr := http.Get("http://" + a.Address())
+	_, reqErr := http.Get("http://" + a.Host())
 	require.NoError(t, reqErr)
 
 	a.shutdownServer()
