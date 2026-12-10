@@ -132,13 +132,13 @@ func Launch() {
 	globalApp.Launch()
 }
 
+func Laylow() {
+	globalApp.Laylow()
+}
+
 // Liberate terminates the global application causing
 // [Launch] to return. Does nothing if the global
 // application is not running.
 func Liberate() {
 	globalApp.Liberate()
-}
-
-func LayLow() {
-	globalApp.LayLow()
 }

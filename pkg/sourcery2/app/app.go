@@ -207,6 +207,12 @@ func (a *App) finaliseAppExit() {
 	close(a.done)
 }
 
+// Laylow waits until the application has terminated and
+// finished cleaning up.
+func (a *App) Laylow() {
+	<-a.done
+}
+
 // Liberate terminates the application causing [Launch] to
 // return after clean up. Does nothing if the application
 // is not running.
@@ -214,10 +220,4 @@ func (a *App) Liberate() {
 	if a.webview == nil {
 		a.webview.Terminate()
 	}
-}
-
-// LayLow waits until the application has terminated and
-// finished cleaning up.
-func (a *App) LayLow() {
-	<-a.done
 }
