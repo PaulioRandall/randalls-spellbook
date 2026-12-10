@@ -15,17 +15,17 @@ type Project struct {
 func init() {
 	p := &Project{}
 
-	sourcery.HandleFunc("/media/", ServeMedia)
+	sourcery.ServerFunc("/media/", ServeMedia)
 
-	sourcery.Respond("Project.Open", p.Open)
-	sourcery.Respond("Project.Close", p.Close)
-	sourcery.Respond("Project.Path", p.Path)
-	sourcery.Respond("Project.ListMedia", p.ListMedia)
-	sourcery.Respond("Project.GetMediaById", p.GetMediaById)
-	sourcery.Respond("Project.DeleteMedia", p.DeleteMedia)
+	sourcery.MessageHandle("Project.Open", p.Open)
+	sourcery.MessageHandle("Project.Close", p.Close)
+	sourcery.MessageHandle("Project.Path", p.Path)
+	sourcery.MessageHandle("Project.ListMedia", p.ListMedia)
+	sourcery.MessageHandle("Project.GetMediaById", p.GetMediaById)
+	sourcery.MessageHandle("Project.DeleteMedia", p.DeleteMedia)
 }
 
-func (p *Project) Open(msg sourcery.Message) (any, error) {
+func (p *Project) Open(msg sourcery.MessageData) (any, error) {
 	path, ok := msg.Arg[string](0)
 
 	if !ok {
@@ -33,7 +33,7 @@ func (p *Project) Open(msg sourcery.Message) (any, error) {
 	}
 
 	if p.db != nil {
-		p.Close(sourcery.Message{})
+		p.Close(sourcery.MessageData{})
 	}
 
 	db, e := stormy.Open(path)
@@ -47,7 +47,7 @@ func (p *Project) Open(msg sourcery.Message) (any, error) {
 	return nil, nil
 }
 
-func (p *Project) Close(_ sourcery.Message) (any, error) {
+func (p *Project) Close(_ sourcery.MessageData) (any, error) {
 	if p.db == nil {
 		return nil, nil
 	}
@@ -60,6 +60,6 @@ func (p *Project) Close(_ sourcery.Message) (any, error) {
 	return nil, p.db.Close()
 }
 
-func (p *Project) Path(_ sourcery.Message) (any, error) {
+func (p *Project) Path(_ sourcery.MessageData) (any, error) {
 	return p.path, nil
 }

@@ -17,11 +17,11 @@ type listenerValue struct {
 
 // EventListener is registered through [On] and [Once] to
 // receive events with a specific type.
-type EventListener = func(Event)
+type EventListener = func(EventData)
 
-// Event provides access to event information for event
+// EventData provides access to event information for event
 // listeners.
-type Event struct {
+type EventData struct {
 	eventType string
 	args      []any
 }
@@ -29,22 +29,22 @@ type Event struct {
 // MakeEvent returns a new event with the given event type
 // and args. Only useful for calling your own functions
 // that implement [EventListener].
-func MakeEvent(eventType string, args ...any) Event {
-	return Event{
+func MakeEvent(eventType string, args ...any) EventData {
+	return EventData{
 		eventType,
 		args,
 	}
 }
 
 // Type returns the event's type.
-func (ev Event) Type() string {
+func (ev EventData) Type() string {
 	return ev.eventType
 }
 
 // Arg returns the argument at the given index and true.
 // Else nil is retuned with false. Use [EventArg] as a
 // convenience for returning a typed value.
-func (ev Event) Arg[T any](idx int) (T, bool) {
+func (ev EventData) Arg[T any](idx int) (T, bool) {
 	var zero T
 
 	if idx >= len(ev.args) {
@@ -59,17 +59,17 @@ func (ev Event) Arg[T any](idx int) (T, bool) {
 	return arg, true
 }
 
-// On registers an event listener for the specified
+// EventOn registers an event listener for the specified
 // nameSpace and eventType. Panic ensues if either
 // nameSpace or eventType is empty or the combination of
 // nameSpace and eventType is already assigned.
-func (a *App) On(nameSpace, eventType string, listener EventListener) {
+func (a *App) EventOn(nameSpace, eventType string, listener EventListener) {
 	a.onEvent(nameSpace, eventType, listener, false)
 }
 
 // Once is the same as [On] except the listener is removed
 // after the first dispatch, i.e. called only once.
-func (a *App) Once(nameSpace, eventType string, listener EventListener) {
+func (a *App) EventOnce(nameSpace, eventType string, listener EventListener) {
 	a.onEvent(nameSpace, eventType, listener, true)
 }
 
@@ -108,7 +108,7 @@ func (a *App) onEvent(
 
 // Off unregisters a event listener with the specified
 // nameSpace and eventType combination.
-func (a *App) Off(nameSpace, eventType string) {
+func (a *App) EventOff(nameSpace, eventType string) {
 	if nameSpace == "" && eventType == "" {
 		// Remove all entries.
 		clear(a.eventListeners)
@@ -142,9 +142,9 @@ func (a *App) Off(nameSpace, eventType string) {
 	}
 }
 
-// Offer dispatches an event to all listeners, in the order
-// they were registered, for the eventType. Nothing happens
-// if there are no handlers registered.
+// Event dispatches an event to all listeners, in the
+// order they were registered, for the eventType. Nothing
+// happens if there are no handlers registered.
 //
 // Calling Offer adds a request to the event queue then
 // returns. The event bus will process the queue in its
@@ -155,8 +155,8 @@ func (a *App) Off(nameSpace, eventType string) {
 // within listeners. It means listeners should not perform
 // long running activities as it will block event
 // processing.
-func (a *App) Offer(eventType string, args ...any) {
-	a.eventQueue.Push(Event{
+func (a *App) Event(eventType string, args ...any) {
+	a.eventQueue.Push(EventData{
 		eventType,
 		args,
 	})
@@ -164,7 +164,7 @@ func (a *App) Offer(eventType string, args ...any) {
 
 // processEvent is called automatically by eventQueue when
 // items are pushed on.
-func (a *App) processEvent(ev Event) {
+func (a *App) processEvent(ev EventData) {
 	// TODO: Call JS event listeners
 	// There's no sync webview call. We may have to:
 	// 1. call Eval()
@@ -192,7 +192,7 @@ func (a *App) processEvent(ev Event) {
 func (a *App) callEventListener(
 	key listenerKey,
 	value listenerValue,
-	ev Event,
+	ev EventData,
 ) {
 	defer func() {
 		if r := recover(); r != nil {

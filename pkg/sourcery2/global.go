@@ -6,10 +6,10 @@ import (
 	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery2/app"
 )
 
-type Event = app.Event
+type EventData = app.EventData
 type EventListener = app.EventListener
-type Message = app.Message
-type MessageHandler = app.MessageHandler
+type MessageData = app.MessageData
+type MessageProcessor = app.MessageProcessor
 type State = app.State
 
 const (
@@ -20,19 +20,19 @@ const (
 
 var globalApp = app.New()
 
-// App returns the global app.
+// GlobalApp returns the global app.
 //
 // Since all of the global app's functions are package
 // public, there are very few reasons why you would need
 // an explicit handle. Consider importing, creating, and
 // managing an App directly with the app package.
-func App() app.App {
+func GlobalApp() app.App {
 	return globalApp
 }
 
-// Reset discards the underlying app and creates a new one.
-// Panic ensues if the current app is running.
-func Reset() {
+// GlobalReset discards the underlying app and creates a
+// new one. Panic ensues if the current app is running.
+func GlobalReset() {
 	if globalApp.Status() == StateRunning {
 		panic("Can't do that while the current app is running")
 	}
@@ -56,58 +56,58 @@ func OptionSize(width, height int) {
 	globalApp.OptionSize(width, height)
 }
 
-// --- Message Bus ---
+// --- MessageData Bus ---
 
-func MakeMessage(address string, args ...any) Message {
+func MakeMessage(address string, args ...any) MessageData {
 	return app.MakeMessage(address, args...)
 }
 
-func Respond(address string, handler MessageHandler) {
-	globalApp.Respond(address, handler)
+func MessageHandle(address string, handler MessageProcessor) {
+	globalApp.MessageHandle(address, handler)
 }
 
-func Resign(address string) {
-	globalApp.Resign(address)
+func MessageUnhandle(address string) {
+	globalApp.MessageUnhandle(address)
 }
 
-func Request(address string, args ...any) (any, error) {
-	return globalApp.Request(address, args...)
+func Message(address string, args ...any) (any, error) {
+	return globalApp.Message(address, args...)
 }
 
 // --- Event Bus ---
 
-func MakeEvent(eventType string, args ...any) Event {
+func MakeEvent(eventType string, args ...any) EventData {
 	return app.MakeEvent(eventType, args...)
 }
 
-func On(nameSpace, eventType string, listener EventListener) {
-	globalApp.On(nameSpace, eventType, listener)
+func EventOn(nameSpace, eventType string, listener EventListener) {
+	globalApp.EventOn(nameSpace, eventType, listener)
 }
 
-func Once(nameSpace, eventType string, listener EventListener) {
-	globalApp.Once(nameSpace, eventType, listener)
+func EventOnce(nameSpace, eventType string, listener EventListener) {
+	globalApp.EventOnce(nameSpace, eventType, listener)
 }
 
-func Off(nameSpace, eventType string) {
-	globalApp.Off(nameSpace, eventType)
+func EventOff(nameSpace, eventType string) {
+	globalApp.EventOff(nameSpace, eventType)
 }
 
-func Offer(eventType string, args ...any) {
-	globalApp.Offer(eventType, args...)
+func Event(eventType string, args ...any) {
+	globalApp.Event(eventType, args...)
 }
 
 // --- Server ---
 
-func Handle(path string, handler http.Handler) {
-	globalApp.Handle(path, handler)
+func ServerHandler(path string, handler http.Handler) {
+	globalApp.ServerHandler(path, handler)
 }
 
-func HandleFunc(path string, handler http.HandlerFunc) {
-	globalApp.HandleFunc(path, handler)
+func ServerFunc(path string, handler http.HandlerFunc) {
+	globalApp.ServerFunc(path, handler)
 }
 
-func Host() string {
-	return globalApp.Host()
+func ServerHost() string {
+	return globalApp.ServerHost()
 }
 
 // --- Runtime ---

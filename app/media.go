@@ -129,7 +129,7 @@ func (p *Project) SetCurrentMedia(id string) error {
 	return nil
 }
 
-func (p *Project) ListMedia(_ sourcery.Message) (any, error) {
+func (p *Project) ListMedia(_ sourcery.MessageData) (any, error) {
 	return p.db.List(Media{}, "")
 }
 
@@ -141,7 +141,7 @@ func (p *Project) AddMedia(m Media) (any, error) {
 	return any(m), e
 }
 
-func (p *Project) GetMediaById(msg sourcery.Message) (any, error) {
+func (p *Project) GetMediaById(msg sourcery.MessageData) (any, error) {
 	id, ok := msg.Arg[string](0)
 	if !ok {
 		sin.Err("Project.GetMediaById requires an 'id'")
@@ -151,7 +151,7 @@ func (p *Project) GetMediaById(msg sourcery.Message) (any, error) {
 	return any(m), e
 }
 
-func (p *Project) DeleteMedia(msg sourcery.Message) (any, error) {
+func (p *Project) DeleteMedia(msg sourcery.MessageData) (any, error) {
 	id, ok := msg.Arg[string](0)
 	if !ok {
 		sin.Err("Project.DeleteMedia requires an 'id'")

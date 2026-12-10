@@ -7,10 +7,10 @@ import (
 	"time"
 )
 
-// Handle adds a http.Handler as an endpoint to the
+// ServerHandler adds a http.Handler as an endpoint to the
 // server. Panic ensues if the path is already assigned a
 // handler.
-func (a *App) Handle(path string, handler http.Handler) {
+func (a *App) ServerHandler(path string, handler http.Handler) {
 	if a.state > StateInit {
 		panic("Can't add handlers after app has started: " + path)
 	}
@@ -19,20 +19,20 @@ func (a *App) Handle(path string, handler http.Handler) {
 		panic("HTTP handler is nil: " + path)
 	}
 
-	if _, ok := a.serverEndpoints[path]; ok {
+	if _, ok := a.serverHandlers[path]; ok {
 		panic("HTTP handler already exists for path: " + path)
 	}
 
-	a.serverEndpoints[path] = handler
+	a.serverHandlers[path] = handler
 }
 
-func (a *App) HandleFunc(path string, handler http.HandlerFunc) {
-	a.Handle(path, http.HandlerFunc(handler))
+func (a *App) ServerFunc(path string, handler http.HandlerFunc) {
+	a.ServerHandler(path, http.HandlerFunc(handler))
 }
 
-// Host returns the listeners address, i.e. the server's
-// host and port (schemeless root url).
-func (a *App) Host() string {
+// ServerHost returns the listeners address, i.e. the
+// server's host and port (schemeless root url).
+func (a *App) ServerHost() string {
 	return a.serverHost
 }
 
@@ -47,7 +47,7 @@ func (a *App) setupServer() (e error) {
 	a.serverHost = a.serverListener.Addr().(*net.TCPAddr).String()
 
 	mux := http.NewServeMux()
-	for path, handler := range a.serverEndpoints {
+	for path, handler := range a.serverHandlers {
 		mux.Handle(path, handler)
 	}
 
@@ -85,5 +85,5 @@ func (a *App) cleanUpServer() {
 	a.server = nil
 	a.serverHost = ""
 	a.serverListener = nil
-	a.serverEndpoints = nil
+	a.serverHandlers = nil
 }

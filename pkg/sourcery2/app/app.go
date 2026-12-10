@@ -32,18 +32,18 @@ type App struct {
 
 	errorQueue *queue.ProcessQueue[error]
 
-	messageHandlers map[string]MessageHandler
+	messageHandlers map[string]MessageProcessor
 
 	eventListeners map[listenerKey]listenerValue
-	eventQueue     *queue.ProcessQueue[Event]
+	eventQueue     *queue.ProcessQueue[EventData]
 	eventBusActive chan bool
 	eventBusDone   chan bool
 
-	serverEndpoints map[string]http.Handler
-	serverListener  net.Listener
-	serverHost      string
-	server          *http.Server
-	serverDone      chan bool
+	serverHandlers map[string]http.Handler
+	serverListener net.Listener
+	serverHost     string
+	server         *http.Server
+	serverDone     chan bool
 
 	webview engine.WebView
 }
@@ -60,14 +60,14 @@ func New() App {
 		state: StateInit,
 		done:  make(chan bool),
 
-		messageHandlers: map[string]MessageHandler{},
+		messageHandlers: map[string]MessageProcessor{},
 
 		eventListeners: map[listenerKey]listenerValue{},
 		eventBusActive: make(chan bool),
 		eventBusDone:   make(chan bool),
 
-		serverEndpoints: map[string]http.Handler{},
-		serverDone:      make(chan bool),
+		serverHandlers: map[string]http.Handler{},
+		serverDone:     make(chan bool),
 	}
 
 	a.errorQueue = queue.NewProcessQueue(func(e error) {
@@ -175,16 +175,16 @@ func (a *App) setupWebview() {
 }
 
 func (a *App) setupMessageBus() {
-	e := a.webview.Bind("_GoRequest", a.Request)
+	e := a.webview.Bind("_GoRequest", a.Message)
 	if !a.Error(e) {
-		a.webview.Init(`Go.Request = _GoRequest;`)
+		a.webview.Init(`Go.Message = _GoRequest;`)
 	}
 }
 
 func (a *App) setupEventBus() {
-	e := a.webview.Bind("_GoOffer", a.Offer)
+	e := a.webview.Bind("_GoEvent", a.Event)
 	if !a.Error(e) {
-		a.webview.Init(`Go.Offer = _GoOffer;`)
+		a.webview.Init(`Go.Event = _GoEvent;`)
 	}
 }
 

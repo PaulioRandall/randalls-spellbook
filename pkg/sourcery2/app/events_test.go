@@ -10,7 +10,7 @@ func Test_On_1(t *testing.T) {
 	// Registers event listener.
 
 	a := New()
-	a.On("bob", "clicked", func(_ Event) {
+	a.EventOn("bob", "clicked", func(_ EventData) {
 		// Meh
 	})
 
@@ -32,9 +32,9 @@ func Test_On_2(t *testing.T) {
 
 	a := New()
 
-	a.On("bob", "clicked", nil)
+	a.EventOn("bob", "clicked", nil)
 	require.Panics(t, func() {
-		a.On("bob", "clicked", nil)
+		a.EventOn("bob", "clicked", nil)
 	})
 }
 
@@ -43,7 +43,7 @@ func Test_Once_1(t *testing.T) {
 
 	a := New()
 
-	a.Once("bob", "clicked", func(_ Event) {
+	a.EventOnce("bob", "clicked", func(_ EventData) {
 		// Meh
 	})
 
@@ -71,7 +71,7 @@ func Test_Off_1(t *testing.T) {
 	}
 	a.eventListeners[key] = listenerValue{}
 
-	a.Off("bob", "clicked")
+	a.EventOff("bob", "clicked")
 	require.Equal(t, 0, len(a.eventListeners))
 }
 
@@ -92,7 +92,7 @@ func Test_Off_2(t *testing.T) {
 	}
 	a.eventListeners[key2] = listenerValue{}
 
-	a.Off("bob", "")
+	a.EventOff("bob", "")
 	require.Equal(t, 0, len(a.eventListeners))
 }
 
@@ -113,7 +113,7 @@ func Test_Off_3(t *testing.T) {
 	}
 	a.eventListeners[key2] = listenerValue{}
 
-	a.Off("", "clicked")
+	a.EventOff("", "clicked")
 	require.Equal(t, 0, len(a.eventListeners))
 }
 
@@ -124,19 +124,19 @@ func Test_Emit_1(t *testing.T) {
 
 	var aliceArg any
 	aliceDone := make(chan bool)
-	a.On("alice", "clicked", func(ev Event) {
+	a.EventOn("alice", "clicked", func(ev EventData) {
 		aliceArg, _ = ev.Arg[string](0)
 		close(aliceDone)
 	})
 
 	var bobArg any
 	bobDone := make(chan bool)
-	a.On("bob", "clicked", func(ev Event) {
+	a.EventOn("bob", "clicked", func(ev EventData) {
 		bobArg, _ = ev.Arg[string](0)
 		close(bobDone)
 	})
 
-	a.Offer("clicked", "123")
+	a.Event("clicked", "123")
 
 	<-aliceDone
 	<-bobDone

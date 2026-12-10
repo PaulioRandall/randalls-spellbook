@@ -12,25 +12,25 @@ var testHttpHandler = func(w http.ResponseWriter, r *http.Request) {
 }
 
 func Test_Serve_1(t *testing.T) {
-	// Implicitly tests ServeHandler function too.
+	// Implicitly tests ServerHandler function too.
 	// Registers http handler.
 	a := New()
 
-	a.HandleFunc("/", testHttpHandler)
+	a.ServerFunc("/", testHttpHandler)
 
-	require.Equal(t, 1, len(a.serverEndpoints))
-	_, found := a.serverEndpoints["/"]
+	require.Equal(t, 1, len(a.serverHandlers))
+	_, found := a.serverHandlers["/"]
 	require.Equal(t, true, found)
 }
 
 func Test_Serve_2(t *testing.T) {
-	// Implicitly tests ServeHandler function too.
+	// Implicitly tests ServerHandler function too.
 	// Panics when path used more than once.
 	a := New()
 
-	a.HandleFunc("/", testHttpHandler)
+	a.ServerFunc("/", testHttpHandler)
 	require.Panics(t, func() {
-		a.HandleFunc("/", testHttpHandler)
+		a.ServerFunc("/", testHttpHandler)
 	})
 }
 
@@ -40,7 +40,7 @@ func Test_server_1(t *testing.T) {
 	a := New()
 	a.errorQueue.Halt()
 
-	a.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+	a.ServerFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		// Meh
 	})
 
@@ -49,7 +49,7 @@ func Test_server_1(t *testing.T) {
 
 	go a.runServer()
 
-	_, reqErr := http.Get("http://" + a.Host())
+	_, reqErr := http.Get("http://" + a.ServerHost())
 	require.NoError(t, reqErr)
 
 	a.shutdownServer()

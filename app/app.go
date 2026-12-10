@@ -11,6 +11,6 @@ func Run(ui fs.FS) {
 	sourcery.OptionDebug()
 	sourcery.OptionTitle("Randall's Spellbook")
 	sourcery.OptionSize(1000, 720)
-	sourcery.Handle("/", http.FileServerFS(ui))
+	sourcery.ServerHandler("/", http.FileServerFS(ui))
 	sourcery.Launch()
 }

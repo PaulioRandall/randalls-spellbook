@@ -17,7 +17,7 @@ func ServeMedia(w Res, r *http.Request) {
 		return
 	}
 
-	mAny, e := sourcery.Request(
+	mAny, e := sourcery.Message(
 		"Project.GetMediaById",
 		entityId,
 	)

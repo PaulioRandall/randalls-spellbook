@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func emptyHandler(_ Message) (any, error) {
+func emptyHandler(_ MessageData) (any, error) {
 	// Meh
 	return nil, nil
 }
@@ -16,7 +16,7 @@ func Test_Respond_1(t *testing.T) {
 
 	a := New()
 
-	a.Respond("abc", emptyHandler)
+	a.MessageHandle("abc", emptyHandler)
 
 	require.Equal(t, 1, len(a.messageHandlers))
 	_, found := a.messageHandlers["abc"]
@@ -28,9 +28,9 @@ func Test_Respond_2(t *testing.T) {
 
 	a := New()
 
-	a.Respond("abc", emptyHandler)
+	a.MessageHandle("abc", emptyHandler)
 	require.Panics(t, func() {
-		a.Respond("abc", emptyHandler)
+		a.MessageHandle("abc", emptyHandler)
 	})
 }
 
@@ -40,7 +40,7 @@ func Test_Resign_1(t *testing.T) {
 	a := New()
 
 	a.messageHandlers["abc"] = emptyHandler
-	a.Resign("abc")
+	a.MessageUnhandle("abc")
 	require.Equal(t, 0, len(a.messageHandlers))
 }
 
@@ -49,13 +49,13 @@ func Test_Request_1(t *testing.T) {
 
 	a := New()
 
-	a.Respond("abc", func(msg Message) (any, error) {
+	a.MessageHandle("abc", func(msg MessageData) (any, error) {
 		v, _ := msg.Arg[string](0)
 		return v, nil
 	})
 
 	arg0 := "Hello Joe. Lisa needs braces."
-	result, e := a.Request("abc", arg0)
+	result, e := a.Message("abc", arg0)
 
 	require.NoError(t, e)
 	require.Equal(t, arg0, result)
