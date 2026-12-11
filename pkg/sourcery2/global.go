@@ -13,9 +13,9 @@ type MessageProcessor = app.MessageProcessor
 type State = app.State
 
 const (
-	StateInit       = app.StateInit
-	StateRunning    = app.StateRunning
-	StateTerminated = app.StateTerminated
+	StateInit      = app.StateInit
+	StateRunning   = app.StateRunning
+	StateLiberated = app.StateLiberated
 )
 
 var globalApp = app.New()
@@ -26,7 +26,7 @@ var globalApp = app.New()
 // public, there are very few reasons why you would need
 // an explicit handle. Consider importing, creating, and
 // managing an App directly with the app package.
-func GlobalApp() app.App {
+func GlobalApp() *app.App {
 	return globalApp
 }
 

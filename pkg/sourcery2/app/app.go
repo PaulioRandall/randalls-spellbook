@@ -11,14 +11,24 @@ import (
 	"github.com/PaulioRandall/randalls-spellbook/pkg/queue"
 )
 
+// State represents the state of an [App].
 type State int
 
 const (
+	// StateInit is the initital, unstarted, state of an
+	// [App].
 	StateInit State = iota
+
+	// StateRunning indicates an [App] is either starting or
+	// has started.
 	StateRunning
-	StateTerminated
+
+	// StateLiberated indicates an [App] is shutting down or
+	// has shutdown.
+	StateLiberated
 )
 
+// App is a wizard squared.
 type App struct {
 	// Config
 	debug  bool
@@ -46,8 +56,9 @@ type App struct {
 	webview engine.WebView
 }
 
-func New() App {
-	a := App{
+// New returns a new app.
+func New() *App {
+	a := &App{
 		debug:  false,
 		title:  "Technotelicomnicon",
 		width:  800,
@@ -145,13 +156,14 @@ func (a *App) Launch() {
 	a.setupMessageBus()
 	a.setupEventBus()
 
-	defer a.finaliseAppExit()
+	defer close(a.done)
 
 	// *** APP START ***
 	go a.runServer()
 	a.runWebview()
 	// *** APP STOP ***
 
+	a.state = StateLiberated
 	a.cleanUpWebview()
 	a.shutdownServer()
 	a.cleanUpServer()
@@ -191,11 +203,6 @@ func (a *App) runWebview() {
 func (a *App) cleanUpWebview() {
 	a.webview.Destroy()
 	a.webview = nil
-}
-
-func (a *App) finaliseAppExit() {
-	a.state = StateTerminated
-	close(a.done)
 }
 
 // Laylow waits until the application has terminated and
