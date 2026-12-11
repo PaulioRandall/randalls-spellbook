@@ -36,8 +36,6 @@ type App struct {
 
 	eventListeners map[listenerKey]listenerValue
 	eventQueue     *queue.ProcessQueue[EventData]
-	eventBusActive chan bool
-	eventBusDone   chan bool
 
 	serverHandlers map[string]http.Handler
 	serverListener net.Listener
@@ -50,24 +48,20 @@ type App struct {
 
 func New() App {
 	a := App{
-		// Options
 		debug:  false,
 		title:  "Technotelicomnicon",
 		width:  800,
 		height: 600,
 
-		// Runtime
-		state: StateInit,
-		done:  make(chan bool),
-
 		messageHandlers: map[string]MessageProcessor{},
 
 		eventListeners: map[listenerKey]listenerValue{},
-		eventBusActive: make(chan bool),
-		eventBusDone:   make(chan bool),
 
 		serverHandlers: map[string]http.Handler{},
 		serverDone:     make(chan bool),
+
+		state: StateInit,
+		done:  make(chan bool),
 	}
 
 	a.errorQueue = queue.NewProcessQueue(func(e error) {
@@ -136,9 +130,6 @@ func (a *App) Error(e error) bool {
 // Panic ensues if the application is already running.
 func (a *App) Launch() {
 	a.state = StateRunning
-
-	// TODO: Add graceful shutdown mode that waits for
-	// termination goroutines.
 
 	// Server 1st because webview setup depends on it.
 	e := a.setupServer()
