@@ -47,6 +47,9 @@ type App struct {
 	eventListeners map[listenerKey]listenerValue
 	eventQueue     *queue.ProcessQueue[EventData]
 
+	eventListeners2 map[listenerKey2]listenerValue2
+	eventQueue2     *queue.ProcessQueue[eventData]
+
 	serverHandlers map[string]http.Handler
 	serverListener net.Listener
 	serverHost     string

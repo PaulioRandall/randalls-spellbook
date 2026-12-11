@@ -71,21 +71,35 @@ func validateFunction(f any) error {
 	return nil
 }
 
-// callRecover is the same as [call] except it recovers
-// from panics and returns the value as the third output.
-func callRecover(f any, jsonArgs string) (v any, e error, r any) {
+func callRecover[T any](f any) (v T, e error, r any) {
 	defer func() {
 		r = recover()
 	}()
 
-	v, e = call(f, jsonArgs)
+	v, e = call[T](f)
+	return
+}
+
+func call[T any](f any) (v T, e error) {
+	var zero T
+	return zero, nil
+}
+
+// callRecoverJson is the same as [call] except it recovers
+// from panics and returns the value as the third output.
+func callRecoverJson(f any, jsonArgs string) (v any, e error, r any) {
+	defer func() {
+		r = recover()
+	}()
+
+	v, e = callWithJson(f, jsonArgs)
 	return v, e, nil
 }
 
-// call invokes the function f with the arguments provided
-// as a stringified JSON array. The function must return
-// either nothing, a value (T), an error (error), or a
-// value then an error (T, error).
+// callWithJson invokes the function f with the arguments
+// provided as a stringified JSON array. The function must
+// return either nothing, a value (T), an error (error), or
+// a value then an error (T, error).
 //
 // If f fails to validate via [validateFunction] then the
 // error is returned. If jsonArgs cannot be passed into an
@@ -95,7 +109,7 @@ func callRecover(f any, jsonArgs string) (v any, e error, r any) {
 // If the function has 1 output that satisfies the error
 // interface then it will be returned as both the value and
 // the error.
-func call(f any, jsonArgs string) (any, error) {
+func callWithJson(f any, jsonArgs string) (any, error) {
 	if e := validateFunction(f); e != nil {
 		return nil, e
 	}
