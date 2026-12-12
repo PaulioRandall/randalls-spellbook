@@ -26,8 +26,8 @@
 //
 // # Window
 //
-// Some configuration is available. Debug mode can't be set
-// once app is running.
+// Window configuration is available. Debug mode can't be
+// set once app is running.
 //
 //   - [AppWindowDebug]
 //   - [AppWindowSize]
@@ -36,22 +36,22 @@
 // # Events
 //
 // The event system is asynchronous queue-based one-to-many
-// communication.
+// communication (fire and forget).
 //
-//   - [AppEvent]
-//   - [AppEventAwait]
 //   - [AppEventOnce]
 //   - [AppEventOn]
 //   - [AppEventOff]
+//   - [AppEvent]
+//   - [AppEventAwait]
 //
 // # Messages
 //
 // The message system is synchronous one-to-one
-// communication.
+// communication (request and response).
 //
-//   - [AppMessage]
 //   - [AppMessageOn]
 //   - [AppMessageOff]
+//   - [AppMessage]
 //
 // # Server
 //
@@ -64,9 +64,10 @@
 //
 // # Errors
 //
-// The error system is asynchronous queue-based.
+// The error system is asynchronous and queue-based
+// (fire and forget).
 //
+//   - [AppErrorProcessor]
 //   - [AppError]
 //   - [AppErrorAwait]
-//   - [AppErrorProcessor]
 package sourcery

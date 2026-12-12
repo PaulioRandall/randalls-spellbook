@@ -8,9 +8,6 @@ import (
 
 type AppMessageProcessor = app.MessageProcessor
 type AppState = app.State
-
-type EventData = app.EventData
-type EventListener = app.EventListener
 type MessageData = app.MessageData
 
 const (
@@ -91,11 +88,6 @@ func AppMessageOff(address string) {
 
 // --- Events ---
 
-// @deprecated
-func MakeEvent(eventType string, args ...any) EventData {
-	return app.MakeEvent(eventType, args...)
-}
-
 func AppEvent(eventType string, args ...any) {
 	globalApp.Event(eventType, args...)
 }
@@ -108,11 +100,11 @@ func AppEventOff(nameSpace, eventType string) {
 	globalApp.EventOff(nameSpace, eventType)
 }
 
-func AppEventOn(nameSpace, eventType string, listener EventListener) {
+func AppEventOn(nameSpace, eventType string, listener any) {
 	globalApp.EventOn(nameSpace, eventType, listener)
 }
 
-func AppEventOnce(nameSpace, eventType string, listener EventListener) {
+func AppEventOnce(nameSpace, eventType string, listener any) {
 	globalApp.EventOnce(nameSpace, eventType, listener)
 }
 

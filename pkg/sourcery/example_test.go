@@ -7,7 +7,7 @@ import (
 
 func Example() {
 	// Listen for when the app has started.
-	AppEventOnce("bob", "app:started", func(ev EventData) {
+	AppEventOnce("bob", "app:started", func() {
 		fmt.Println("App started")
 
 		go func() {

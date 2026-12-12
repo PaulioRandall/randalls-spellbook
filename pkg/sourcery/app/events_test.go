@@ -6,13 +6,15 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func testListener(a, b, c string) {
+	// Meh
+}
+
 func Test_On_1(t *testing.T) {
 	// Registers event listener.
 
 	a := New()
-	a.EventOn("bob", "clicked", func(_ EventData) {
-		// Meh
-	})
+	a.EventOn("bob", "clicked", testListener)
 
 	require.Equal(t, 1, len(a.eventListeners))
 
@@ -27,14 +29,14 @@ func Test_On_1(t *testing.T) {
 	require.Equal(t, false, entry.removeOnDispatch)
 }
 
-func Test_On_2(t *testing.T) {
+func Test_On(t *testing.T) {
 	// Panics when a key is used more than once.
 
 	a := New()
 
-	a.EventOn("bob", "clicked", nil)
+	a.EventOn("bob", "clicked", testListener)
 	require.Panics(t, func() {
-		a.EventOn("bob", "clicked", nil)
+		a.EventOn("bob", "clicked", testListener)
 	})
 }
 
@@ -43,9 +45,7 @@ func Test_Once_1(t *testing.T) {
 
 	a := New()
 
-	a.EventOnce("bob", "clicked", func(_ EventData) {
-		// Meh
-	})
+	a.EventOnce("bob", "clicked", testListener)
 
 	require.Equal(t, 1, len(a.eventListeners))
 
@@ -75,7 +75,7 @@ func Test_Off_1(t *testing.T) {
 	require.Equal(t, 0, len(a.eventListeners))
 }
 
-func Test_Off_2(t *testing.T) {
+func Test_Off(t *testing.T) {
 	// Removes event listeners by name space.
 
 	a := New()
@@ -86,11 +86,11 @@ func Test_Off_2(t *testing.T) {
 	}
 	a.eventListeners[key1] = listenerValue{}
 
-	key2 := listenerKey{
+	key := listenerKey{
 		nameSpace: "bob",
 		eventType: "hovered",
 	}
-	a.eventListeners[key2] = listenerValue{}
+	a.eventListeners[key] = listenerValue{}
 
 	a.EventOff("bob", "")
 	require.Equal(t, 0, len(a.eventListeners))
@@ -107,11 +107,11 @@ func Test_Off_3(t *testing.T) {
 	}
 	a.eventListeners[key1] = listenerValue{}
 
-	key2 := listenerKey{
+	key := listenerKey{
 		nameSpace: "alice",
 		eventType: "clicked",
 	}
-	a.eventListeners[key2] = listenerValue{}
+	a.eventListeners[key] = listenerValue{}
 
 	a.EventOff("", "clicked")
 	require.Equal(t, 0, len(a.eventListeners))
@@ -122,17 +122,19 @@ func Test_Emit_1(t *testing.T) {
 
 	a := New()
 
-	var aliceArg any
+	var aliceArg string
 	aliceDone := make(chan bool)
-	a.EventOn("alice", "clicked", func(ev EventData) {
-		aliceArg, _ = ev.Arg[string](0)
+
+	a.EventOn("alice", "clicked", func(s string) {
+		aliceArg = s
 		close(aliceDone)
 	})
 
-	var bobArg any
+	var bobArg string
 	bobDone := make(chan bool)
-	a.EventOn("bob", "clicked", func(ev EventData) {
-		bobArg, _ = ev.Arg[string](0)
+
+	a.EventOn("bob", "clicked", func(s string) {
+		bobArg = s
 		close(bobDone)
 	})
 
@@ -143,4 +145,5 @@ func Test_Emit_1(t *testing.T) {
 
 	require.Equal(t, "123", aliceArg)
 	require.Equal(t, "123", bobArg)
+
 }

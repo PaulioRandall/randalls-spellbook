@@ -45,10 +45,7 @@ type App struct {
 	messageHandlers map[string]MessageProcessor
 
 	eventListeners map[listenerKey]listenerValue
-	eventQueue     *queue.ProcessQueue[EventData]
-
-	eventListeners2 map[listenerKey2]listenerValue2
-	eventQueue2     *queue.ProcessQueue[eventData]
+	eventQueue     *queue.ProcessQueue[eventEntry]
 
 	serverHandlers map[string]http.Handler
 	serverListener net.Listener
@@ -69,8 +66,7 @@ func New() *App {
 
 		messageHandlers: map[string]MessageProcessor{},
 
-		eventListeners:  map[listenerKey]listenerValue{},
-		eventListeners2: map[listenerKey2]listenerValue2{},
+		eventListeners: map[listenerKey]listenerValue{},
 
 		serverHandlers: map[string]http.Handler{},
 		serverDone:     make(chan bool),
