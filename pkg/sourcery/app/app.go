@@ -15,17 +15,17 @@ import (
 type State int
 
 const (
-	// StateInit is the initital, unstarted, state of an
-	// [App].
+	// StateInit is the initital, unstarted, state of
+	// an [App].
 	StateInit State = iota
 
 	// StateRunning indicates an [App] is either starting or
 	// has started.
 	StateRunning
 
-	// StateLiberated indicates an [App] is shutting down or
+	// StateStopped indicates an [App] is shutting down or
 	// has shutdown.
-	StateLiberated
+	StateStopped
 )
 
 // App is a wizard squared.
@@ -75,8 +75,7 @@ func New() *App {
 		serverHandlers: map[string]http.Handler{},
 		serverDone:     make(chan bool),
 
-		state: StateInit,
-		done:  make(chan bool),
+		done: make(chan bool),
 	}
 
 	a.errorQueue = queue.NewProcessQueue(func(e error) {
@@ -96,6 +95,13 @@ func (a *App) Error(e error) bool {
 		return true
 	}
 	return false
+}
+
+// ErrorWait suspends execution until the error queue is
+// empty. Useful after app exit to ensure errors are
+// logged or handled before the program exits.
+func (a *App) ErrorWait() {
+	a.errorQueue.Wait()
 }
 
 // -- Options ---
@@ -140,9 +146,10 @@ func (a *App) OptionTitle(title string) {
 
 // -- Runtime --
 
-// Launch starts the application and blocks until it exits.
-// Panic ensues if the application is already running.
-func (a *App) Launch() {
+// RuntimeLaunch starts the application and blocks until
+// it exits. Panic ensues if the application is already
+// running.
+func (a *App) RuntimeLaunch() {
 	a.state = StateRunning
 
 	// Server 1st because webview setup depends on it.
@@ -166,7 +173,7 @@ func (a *App) Launch() {
 	a.runWebview()
 	// *** APP STOP ***
 
-	a.state = StateLiberated
+	a.state = StateStopped
 	a.cleanUpWebview()
 	a.shutdownServer()
 	a.cleanUpServer()
@@ -208,22 +215,22 @@ func (a *App) cleanUpWebview() {
 	a.webview = nil
 }
 
-// Laylow waits until the application has terminated and
-// finished cleaning up.
-func (a *App) Laylow() {
+// RuntimeWait waits until the application has terminated
+// and finished cleaning up.
+func (a *App) RuntimeWait() {
 	<-a.done
 }
 
-// Liberate terminates the application causing [Launch] to
-// return after clean up. Does nothing if the application
-// is not running.
-func (a *App) Liberate() {
+// RuntimeExit terminates the application causing [Launch]
+// to return after clean up. Does nothing if the
+// application is not running.
+func (a *App) RuntimeExit() {
 	if a.webview == nil {
 		a.webview.Terminate()
 	}
 }
 
-// Lifecycle returns the current app state.
-func (a *App) Lifecycle() State {
+// RuntimeState returns the current app state.
+func (a *App) RuntimeState() State {
 	return a.state
 }

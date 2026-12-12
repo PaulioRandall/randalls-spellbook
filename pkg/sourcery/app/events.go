@@ -5,6 +5,11 @@ import (
 	"sync"
 )
 
+// TODO: EventLayLow() that waits for the event queue to
+//       become empty.
+// TODO: EventAwait(...) that fires an event and suspends
+//       execution until the event has been handled.
+
 type listenerKey struct {
 	nameSpace string
 	eventType string
@@ -59,6 +64,62 @@ func (ev EventData) Arg[T any](idx int) (T, bool) {
 	return arg, true
 }
 
+// Event dispatches an event to all listeners, in the
+// order they were registered, for the eventType. Nothing
+// happens if there are no handlers registered.
+//
+// Calling Offer adds a request to the event queue then
+// returns. The event bus will process the queue in its
+// own time. Each listener for each posted event is run in
+// its own goroutine. The event bus waits for all
+// goroutines to terminate before processing the next
+// event. This minimises the need for synchronisation
+// within listeners. It means listeners should not perform
+// long running activities as it will block event
+// processing.
+func (a *App) Event(eventType string, args ...any) {
+	a.eventQueue.Push(EventData{
+		eventType,
+		args,
+	})
+}
+
+// Off unregisters a event listener with the specified
+// nameSpace and eventType combination.
+func (a *App) EventOff(nameSpace, eventType string) {
+	if nameSpace == "" && eventType == "" {
+		// Remove all entries.
+		clear(a.eventListeners)
+		return
+	}
+
+	if nameSpace != "" && eventType != "" {
+		// Remove specific entry.
+		delete(a.eventListeners, listenerKey{
+			nameSpace,
+			eventType,
+		})
+		return
+	}
+
+	if nameSpace == "" {
+		// Remove eventType.
+		for key := range a.eventListeners {
+			if key.eventType == eventType {
+				delete(a.eventListeners, key)
+			}
+		}
+		return
+	}
+
+	// Remove nameSpace.
+	for key := range a.eventListeners {
+		if key.nameSpace == nameSpace {
+			delete(a.eventListeners, key)
+		}
+	}
+}
+
 // EventOn registers an event listener for the specified
 // nameSpace and eventType. Panic ensues if either
 // nameSpace or eventType is empty or the combination of
@@ -104,62 +165,6 @@ func (a *App) onEvent(
 		listener:         listener,
 		removeOnDispatch: once,
 	}
-}
-
-// Off unregisters a event listener with the specified
-// nameSpace and eventType combination.
-func (a *App) EventOff(nameSpace, eventType string) {
-	if nameSpace == "" && eventType == "" {
-		// Remove all entries.
-		clear(a.eventListeners)
-		return
-	}
-
-	if nameSpace != "" && eventType != "" {
-		// Remove specific entry.
-		delete(a.eventListeners, listenerKey{
-			nameSpace,
-			eventType,
-		})
-		return
-	}
-
-	if nameSpace == "" {
-		// Remove eventType.
-		for key := range a.eventListeners {
-			if key.eventType == eventType {
-				delete(a.eventListeners, key)
-			}
-		}
-		return
-	}
-
-	// Remove nameSpace.
-	for key := range a.eventListeners {
-		if key.nameSpace == nameSpace {
-			delete(a.eventListeners, key)
-		}
-	}
-}
-
-// Event dispatches an event to all listeners, in the
-// order they were registered, for the eventType. Nothing
-// happens if there are no handlers registered.
-//
-// Calling Offer adds a request to the event queue then
-// returns. The event bus will process the queue in its
-// own time. Each listener for each posted event is run in
-// its own goroutine. The event bus waits for all
-// goroutines to terminate before processing the next
-// event. This minimises the need for synchronisation
-// within listeners. It means listeners should not perform
-// long running activities as it will block event
-// processing.
-func (a *App) Event(eventType string, args ...any) {
-	a.eventQueue.Push(EventData{
-		eventType,
-		args,
-	})
 }
 
 // processEvent is called automatically by eventQueue when

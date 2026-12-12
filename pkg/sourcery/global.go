@@ -13,27 +13,28 @@ type MessageProcessor = app.MessageProcessor
 type State = app.State
 
 const (
-	StateInit      = app.StateInit
-	StateRunning   = app.StateRunning
-	StateLiberated = app.StateLiberated
+	StateInit    = app.StateInit
+	StateRunning = app.StateRunning
+	StateStopped = app.StateStopped
 )
 
 var globalApp = app.New()
 
-// GlobalApp returns the global app.
+// Application returns the global app.
 //
 // Since all of the global app's functions are package
 // public, there are very few reasons why you would need
 // an explicit handle. Consider importing, creating, and
 // managing an App directly with the app package.
-func GlobalApp() *app.App {
+func Application() *app.App {
 	return globalApp
 }
 
-// GlobalReset discards the underlying app and creates a
-// new one. Panic ensues if the current app is running.
-func GlobalReset() {
-	if globalApp.Lifecycle() == StateRunning {
+// ApplicationReset discards the underlying global app and
+// creates a new one. Panic ensues if the current app is
+// running.
+func ApplicationReset() {
+	if globalApp.RuntimeState() == StateRunning {
 		panic("Can't do that while the current app is running")
 	}
 
@@ -60,8 +61,12 @@ func AppOptionTitle(title string) {
 
 // --- Errors ---
 
-func AppError(e error) {
-	globalApp.Error(e)
+func AppError(e error) bool {
+	return globalApp.Error(e)
+}
+
+func AppErrorWait() {
+	globalApp.ErrorWait()
 }
 
 // --- Messages ---
@@ -75,12 +80,12 @@ func AppMessage(address string, args ...any) (any, error) {
 	return globalApp.Message(address, args...)
 }
 
-func AppMessageRespond(address string, handler MessageProcessor) {
-	globalApp.MessageRespond(address, handler)
+func AppMessageResponse(address string, handler MessageProcessor) {
+	globalApp.MessageResponse(address, handler)
 }
 
-func AppMessageUnrespond(address string) {
-	globalApp.MessageUnrespond(address)
+func AppMessageUnresponse(address string) {
+	globalApp.MessageUnresponse(address)
 }
 
 // --- Events ---
@@ -92,6 +97,10 @@ func MakeEvent(eventType string, args ...any) EventData {
 
 func AppEvent(eventType string, args ...any) {
 	globalApp.Event(eventType, args...)
+}
+
+func AppEventAwait(eventType string, args ...any) {
+	globalApp.EventAwait(eventType, args...)
 }
 
 func AppEventOff(nameSpace, eventType string) {
@@ -122,18 +131,18 @@ func AppServerHost() string {
 
 // --- Runtime ---
 
-func AppLifecycle() State {
-	return globalApp.Lifecycle()
+func AppRuntimeState() State {
+	return globalApp.RuntimeState()
 }
 
-func AppLaunch() {
-	globalApp.Launch()
+func AppRuntimeLaunch() {
+	globalApp.RuntimeLaunch()
 }
 
-func AppLaylow() {
-	globalApp.Laylow()
+func AppRuntimeWait() {
+	globalApp.RuntimeWait()
 }
 
-func AppLiberate() {
-	globalApp.Liberate()
+func AppRuntimeExit() {
+	globalApp.RuntimeExit()
 }

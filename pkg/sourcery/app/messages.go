@@ -63,9 +63,9 @@ func (a *App) Message(address string, args ...any) (any, error) {
 	return h(MessageData{address, args})
 }
 
-// MessageRespond registers a message handler to an
+// MessageResponse registers a message handler to an
 // address. Panic ensues if the address is already taken.
-func (a *App) MessageRespond(address string, handler MessageProcessor) {
+func (a *App) MessageResponse(address string, handler MessageProcessor) {
 	if handler == nil {
 		panic("Message handler can't be nil, address: " + address)
 	}
@@ -77,8 +77,8 @@ func (a *App) MessageRespond(address string, handler MessageProcessor) {
 	a.messageHandlers[address] = handler
 }
 
-// MessageUnrespond removes the messsage handler for the
+// MessageUnresponse removes the messsage handler for the
 // specified address.
-func (a *App) MessageUnrespond(address string) {
+func (a *App) MessageUnresponse(address string) {
 	delete(a.messageHandlers, address)
 }

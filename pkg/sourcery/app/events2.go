@@ -40,6 +40,17 @@ func (a *App) Event2(eventType string, args ...any) {
 	*/
 }
 
+// EventAwait dispatches an event like [App.Event] but
+// execution is suspended until the event has been handled.
+func (a *App) EventAwait(eventType string, args ...any) {
+	/*
+		a.eventQueue.Await(eventData{
+			eventType,
+			args,
+		})
+	*/
+}
+
 // Off unregisters a event listener with the specified
 // nameSpace and eventType combination.
 func (a *App) EventOff2(nameSpace, eventType string) {
@@ -132,7 +143,7 @@ func (a *App) processEvent2(ev eventData) {
 	//       Register listeners themselves should call Eval().
 
 	for key, value := range a.eventListeners2 {
-		if a.state == StateLiberated {
+		if a.state == StateStopped {
 			return
 		}
 
