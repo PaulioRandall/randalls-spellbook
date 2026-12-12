@@ -8,9 +8,6 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
-
-	"github.com/PaulioRandall/randalls-spellbook/pkg/sin"
-	. "github.com/PaulioRandall/randalls-spellbook/pkg/sourcery"
 )
 
 func randomEntityId() string {
@@ -31,12 +28,7 @@ type DirEntry struct {
 
 // DoesFileExist returns true if the passed path is a file
 // that exists.
-func DoesFileExist(msg MessageData) (any, error) {
-	path, ok := msg.Arg[string](0)
-	if !ok {
-		return nil, sin.Err("DoesFileExist is missing path argument")
-	}
-
+func DoesFileExist(path string) (bool, error) {
 	_, e := os.Stat(path)
 
 	if errors.Is(e, os.ErrNotExist) {
@@ -55,12 +47,7 @@ func DoesFileExist(msg MessageData) (any, error) {
 // AI generated.
 //
 // TODO: Clean.
-func ListFilesInDir(msg MessageData) (any, error) {
-	path, ok := msg.Arg[string](0)
-	if !ok {
-		return nil, sin.Err("ListFilesInDir is missing path argument")
-	}
-
+func ListFilesInDir(path string) (DirEntries, error) {
 	var zero DirEntries
 
 	if strings.TrimSpace(path) == "" {

@@ -42,7 +42,7 @@ type App struct {
 
 	errorQueue *queue.ProcessQueue[error]
 
-	messageHandlers map[string]MessageProcessor
+	messageHandlers map[string]any
 
 	eventListeners map[listenerKey]listenerValue
 	eventQueue     *queue.ProcessQueue[eventEntry]
@@ -64,7 +64,7 @@ func New() *App {
 		width:  800,
 		height: 600,
 
-		messageHandlers: map[string]MessageProcessor{},
+		messageHandlers: map[string]any{},
 
 		eventListeners: map[listenerKey]listenerValue{},
 
@@ -190,7 +190,9 @@ func (a *App) setupWebview() {
 }
 
 func (a *App) setupMessageBus() {
-	e := a.webview.Bind("_GoMessage", a.Message)
+	e := a.webview.Bind("_GoMessage", func(address string, args ...any) (any, error) {
+		return a.Message[any](address, args...)
+	})
 	if !a.Error(e) {
 		a.webview.Init(`Go.Message = _GoMessage;`)
 	}

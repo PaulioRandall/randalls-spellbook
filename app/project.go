@@ -1,8 +1,6 @@
 package app
 
 import (
-	"github.com/PaulioRandall/randalls-spellbook/pkg/sin"
-	. "github.com/PaulioRandall/randalls-spellbook/pkg/sourcery"
 	"github.com/PaulioRandall/randalls-spellbook/pkg/stormy"
 )
 
@@ -12,31 +10,24 @@ type Project struct {
 	currentMediaId string
 }
 
-func (p *Project) Open(msg MessageData) (any, error) {
-	path, ok := msg.Arg[string](0)
-
-	if !ok {
-		return nil, sin.Err("Message to Project.Open is missing path")
-	}
-
+func (p *Project) Open(path string) error {
 	if p.db != nil {
-		p.Close(MessageData{})
+		p.Close()
 	}
 
 	db, e := stormy.Open(path)
-
 	if e != nil {
-		return nil, e
+		return e
 	}
 
 	p.path = path
 	p.db = db
-	return nil, nil
+	return nil
 }
 
-func (p *Project) Close(_ MessageData) (any, error) {
+func (p *Project) Close() error {
 	if p.db == nil {
-		return nil, nil
+		return nil
 	}
 
 	defer func() {
@@ -44,9 +35,9 @@ func (p *Project) Close(_ MessageData) (any, error) {
 		p.db = nil
 	}()
 
-	return nil, p.db.Close()
+	return p.db.Close()
 }
 
-func (p *Project) Path(_ MessageData) (any, error) {
-	return p.path, nil
+func (p *Project) Path() string {
+	return p.path
 }

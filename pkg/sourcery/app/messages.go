@@ -3,54 +3,21 @@ package app
 import (
 	"errors"
 	"fmt"
+	"log"
 )
-
-// MessageProcessor handles messages. Note that if messages
-type MessageProcessor = func(MessageData) (any, error)
-
-// MessageData provides access to message details.
-type MessageData struct {
-	address string
-	args    []any
-}
-
-// MakeMessage returns a new message with the given address
-// and args. Only useful for calling your own functions
-// that implement [MessageProcessor].
-func MakeMessage(address string, args ...any) MessageData {
-	return MessageData{
-		address,
-		args,
-	}
-}
-
-// Address returns the message's target address.
-func (msg MessageData) Address() string {
-	return msg.address
-}
-
-// Arg returns the argument at the given index. If the
-// index is out of range or the arg can't be cast to T
-// then T's zero value is retuned along with false.
-func (msg MessageData) Arg[T any](idx int) (T, bool) {
-	var zero T
-
-	if idx >= len(msg.args) {
-		return zero, false
-	}
-
-	v := msg.args[idx]
-	arg, ok := v.(T)
-	return arg, ok
-}
 
 // Message sends a synchronous message to the addressed
 // message handler and returns the handlers's response.
-func (a *App) Message(address string, args ...any) (any, error) {
+func (a *App) Message[T any](address string, args ...any) (v T, e error) {
+	if a.debug {
+		log.Printf("[Sourcery] Message: '%s'\n", address)
+	}
+
+	var zero T
 	h, ok := a.messageHandlers[address]
 
 	if !ok {
-		return nil, errors.New("No message handler at address: " + address)
+		return zero, errors.New("No message handler at address: " + address)
 	}
 
 	defer func() {
@@ -60,14 +27,27 @@ func (a *App) Message(address string, args ...any) (any, error) {
 		}
 	}()
 
-	return h(MessageData{address, args})
+	vAny, e := call(h, args)
+	if e != nil {
+		return zero, e
+	}
+
+	if vAny == nil {
+		return zero, nil
+	}
+
+	if v, ok = any(vAny).(T); !ok {
+		e = fmt.Errorf("Unable to cast message result to T")
+	}
+
+	return
 }
 
 // MessageOn registers a message handler to an
 // address. Panic ensues if the address is already taken.
-func (a *App) MessageOn(address string, handler MessageProcessor) {
-	if handler == nil {
-		panic("Message handler can't be nil, address: " + address)
+func (a *App) MessageOn(address string, handler any) {
+	if e := validateFunction(handler); e != nil {
+		panic(e)
 	}
 
 	if _, ok := a.messageHandlers[address]; ok {

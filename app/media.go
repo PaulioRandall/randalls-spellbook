@@ -5,9 +5,6 @@ import (
 	"log"
 	"path/filepath"
 	"strings"
-
-	"github.com/PaulioRandall/randalls-spellbook/pkg/sin"
-	. "github.com/PaulioRandall/randalls-spellbook/pkg/sourcery"
 )
 
 // MediaTypeVideo is only used by video implementations
@@ -98,9 +95,7 @@ func (p *Project) GetCurrentMedia() (any, error) {
 	if p.currentMediaId == "" {
 		return nil, nil
 	} else {
-		return p.GetMediaById(
-			MakeMessage("", p.currentMediaId),
-		)
+		return p.GetMediaById(p.currentMediaId)
 	}
 }
 
@@ -110,9 +105,7 @@ func (p *Project) SetCurrentMedia(id string) error {
 		return nil
 	}
 
-	mAny, e := p.GetMediaById(
-		MakeMessage("", id),
-	)
+	mAny, e := p.GetMediaById(id)
 	m, _ := mAny.(Media)
 
 	if e != nil {
@@ -129,7 +122,7 @@ func (p *Project) SetCurrentMedia(id string) error {
 	return nil
 }
 
-func (p *Project) ListMedia(_ MessageData) (any, error) {
+func (p *Project) ListMedia() (any, error) {
 	return p.db.List(Media{}, "")
 }
 
@@ -141,21 +134,11 @@ func (p *Project) AddMedia(m Media) (any, error) {
 	return any(m), e
 }
 
-func (p *Project) GetMediaById(msg MessageData) (any, error) {
-	id, ok := msg.Arg[string](0)
-	if !ok {
-		sin.Err("Project.GetMediaById requires an 'id'")
-	}
-
+func (p *Project) GetMediaById(id string) (any, error) {
 	m, _, e := p.db.Get(Media{}, "EntityId = ?", id)
 	return any(m), e
 }
 
-func (p *Project) DeleteMedia(msg MessageData) (any, error) {
-	id, ok := msg.Arg[string](0)
-	if !ok {
-		sin.Err("Project.DeleteMedia requires an 'id'")
-	}
-
+func (p *Project) DeleteMedia(id string) (any, error) {
 	return nil, p.db.Delete(Media{}, "EntityId = ?", id)
 }

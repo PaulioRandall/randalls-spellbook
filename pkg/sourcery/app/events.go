@@ -2,19 +2,8 @@ package app
 
 import (
 	"fmt"
+	"log"
 )
-
-// TODO: Could revert to EventData object but pass args as
-// key value pairs. Map could be cleaner.
-
-// TODO: Or only allow a single arg. This arg would usually
-// be an object. Then the user only has to cast once.
-// No need for an EventData object, every event listener
-// must have either 0, 1, or 2 parameters. Make a bespoke
-// dynamic func caller.
-
-// TODO: Or event listeners must have 2 arguments, the
-// eventType (string) and args ([]any)
 
 type listenerKey struct {
 	nameSpace string
@@ -160,6 +149,10 @@ func (a *App) processEvent(ev eventEntry) {
 	// TODO: Call JS event listeners.
 	//       Register listeners themselves should call Eval().
 
+	if a.debug {
+		log.Printf("[Sourcery] Event: '%s'\n", ev.eventType)
+	}
+
 	for key, value := range a.eventListeners {
 		if a.state == StateStopped {
 			return
@@ -192,7 +185,7 @@ func (a *App) callEventListener(
 		}
 	}()
 
-	_, e := call[any](value.listener, args)
+	_, e := call(value.listener, args)
 	if e != nil {
 		a.Error(e)
 	}

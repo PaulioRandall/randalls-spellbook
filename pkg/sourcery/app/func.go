@@ -77,39 +77,37 @@ func validateFunction(f any) error {
 	return nil
 }
 
-func callRecover[T any](f any, args []any) (v T, e error, r any) {
+func callRecover(f any, args []any) (v any, e error, r any) {
 	defer func() {
 		r = recover()
 	}()
 
-	v, e = call[T](f, args)
+	v, e = call(f, args)
 	return
 }
 
-func call[T any](f any, args []any) (v T, e error) {
-	var zero T
-
+func call(f any, args []any) (v any, e error) {
 	if e := validateFunction(f); e != nil {
-		return zero, e
+		return nil, e
 	}
 
 	argVals, e := parseArgs(f, args)
 	if e != nil {
-		return zero, e
+		return nil, e
 	}
 
 	fVal := reflect.ValueOf(f)
-	return callWithValues[T](fVal, argVals)
+	return callWithValues(fVal, argVals)
 }
 
 // callRecoverJson is the same as [call] except it recovers
 // from panics and returns the value as the third output.
-func callRecoverJson[T any](f any, jsonArgs string) (v T, e error, r any) {
+func callRecoverJson(f any, jsonArgs string) (v any, e error, r any) {
 	defer func() {
 		r = recover()
 	}()
 
-	v, e = callWithJson[T](f, jsonArgs)
+	v, e = callWithJson(f, jsonArgs)
 	return v, e, nil
 }
 
@@ -147,20 +145,18 @@ func parseArgs(f any, args []any) ([]reflect.Value, error) {
 // If the function has 1 output that satisfies the error
 // interface then it will be returned as both the value and
 // the error.
-func callWithJson[T any](f any, jsonArgs string) (T, error) {
-	var zero T
-
+func callWithJson(f any, jsonArgs string) (any, error) {
 	if e := validateFunction(f); e != nil {
-		return zero, e
+		return nil, e
 	}
 
 	args, e := parseJsonArgs(f, jsonArgs)
 	if e != nil {
-		return zero, e
+		return nil, e
 	}
 
 	fVal := reflect.ValueOf(f)
-	return callWithValues[T](fVal, args)
+	return callWithValues(fVal, args)
 }
 
 func parseJsonArgs(
@@ -253,13 +249,10 @@ func createPointerValueToParam(
 	return reflect.New(paramTyp)
 }
 
-func callWithValues[T any](
+func callWithValues(
 	f reflect.Value,
 	args []reflect.Value,
-) (T, error) {
-	var v any
-	var e error
-
+) (v any, e error) {
 	res := f.Call(args)
 
 	switch len(res) {
@@ -279,10 +272,5 @@ func callWithValues[T any](
 		panic("Unreachable code.")
 	}
 
-	if out, ok := v.(T); ok {
-		return out, e
-	}
-
-	var zero T
-	return zero, ErrBadCast
+	return v, e
 }

@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func emptyHandler(_ MessageData) (any, error) {
+func emptyHandler() (any, error) {
 	// Meh
 	return nil, nil
 }
@@ -49,13 +49,12 @@ func Test_Message_1(t *testing.T) {
 
 	a := New()
 
-	a.MessageOn("abc", func(msg MessageData) (any, error) {
-		v, _ := msg.Arg[string](0)
-		return v, nil
+	a.MessageOn("abc", func(v string) string {
+		return v
 	})
 
 	arg0 := "Hello Joe. Lisa needs braces."
-	result, e := a.Message("abc", arg0)
+	result, e := a.Message[string]("abc", arg0)
 
 	require.NoError(t, e)
 	require.Equal(t, arg0, result)

@@ -6,9 +6,7 @@ import (
 	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/app"
 )
 
-type AppMessageProcessor = app.MessageProcessor
 type AppState = app.State
-type MessageData = app.MessageData
 
 const (
 	StateInit    = app.StateInit
@@ -69,16 +67,11 @@ func AppErrorProcessor(processor func(error)) {
 
 // --- Messages ---
 
-// @deprecated
-func MakeMessage(address string, args ...any) MessageData {
-	return app.MakeMessage(address, args...)
+func AppMessage[T any](address string, args ...any) (T, error) {
+	return globalApp.Message[T](address, args...)
 }
 
-func AppMessage(address string, args ...any) (any, error) {
-	return globalApp.Message(address, args...)
-}
-
-func AppMessageOn(address string, handler AppMessageProcessor) {
+func AppMessageOn(address string, handler any) {
 	globalApp.MessageOn(address, handler)
 }
 
