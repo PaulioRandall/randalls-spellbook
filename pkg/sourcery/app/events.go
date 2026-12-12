@@ -146,9 +146,6 @@ func (a *App) onEvent(
 }
 
 func (a *App) processEvent(ev eventEntry) {
-	// TODO: Call JS event listeners.
-	//       Register listeners themselves should call Eval().
-
 	if a.debug {
 		log.Printf("[Sourcery] Event: '%s'\n", ev.eventType)
 	}
@@ -161,6 +158,12 @@ func (a *App) processEvent(ev eventEntry) {
 		if key.eventType == ev.eventType {
 			a.callEventListener(key, value, ev.args)
 		}
+	}
+
+	if a.webview != nil {
+		// TODO: Encode args into JSON and pass it to
+		// Go._EventCall.
+		//a.webview.Eval(`Go._EventCall()`)
 	}
 }
 

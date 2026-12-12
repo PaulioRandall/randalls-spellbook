@@ -203,6 +203,38 @@ func (a *App) setupEventBus() {
 	if !a.Error(e) {
 		a.webview.Init(`Go.Event = _GoEvent;`)
 	}
+
+	a.webview.Init(`
+		Go._eventListeners = new Map();
+		Go._EventCall = function(json) {
+			const event = JSON.parse(json)
+
+			for (const [entry, rod] of Go._eventListeners) {
+				if (entry.eventType !== event.eventType) {
+					continue;
+				}
+
+				try {
+					entry.listener(event.args...);
+				} catch (e) {
+					console.log(e)
+				}
+
+				if (rod) {
+					Go._eventListeners.delete(entry);
+				}
+			}
+		};
+		Go.EventOn = function(eventType, listener) {
+			Go._eventListeners.set({ eventType, listener }, false)
+		};
+		Go.EventOnce = function(eventType, listener) {
+			Go._eventListeners.set({ eventType, listener }, true)
+		};
+		Go.EventOff = function(eventType, listener) {
+			Go._eventListeners.delete({ eventType, listener })
+		};
+	`)
 }
 
 func (a *App) runWebview() {
