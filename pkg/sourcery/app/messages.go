@@ -44,26 +44,6 @@ func (msg MessageData) Arg[T any](idx int) (T, bool) {
 	return arg, ok
 }
 
-// MessageHandle registers a message handler to an address.
-// Panic ensues if the address is already taken.
-func (a *App) MessageHandle(address string, handler MessageProcessor) {
-	if handler == nil {
-		panic("Message handler can't be nil, address: " + address)
-	}
-
-	if _, ok := a.messageHandlers[address]; ok {
-		panic("Message handler already exists for address: " + address)
-	}
-
-	a.messageHandlers[address] = handler
-}
-
-// MessageUnhandle removes the messsage handler for the
-// specified address.
-func (a *App) MessageUnhandle(address string) {
-	delete(a.messageHandlers, address)
-}
-
 // Message sends a synchronous message to the addressed
 // message handler and returns the handlers's response.
 func (a *App) Message(address string, args ...any) (any, error) {
@@ -81,4 +61,24 @@ func (a *App) Message(address string, args ...any) (any, error) {
 	}()
 
 	return h(MessageData{address, args})
+}
+
+// MessageRespond registers a message handler to an
+// address. Panic ensues if the address is already taken.
+func (a *App) MessageRespond(address string, handler MessageProcessor) {
+	if handler == nil {
+		panic("Message handler can't be nil, address: " + address)
+	}
+
+	if _, ok := a.messageHandlers[address]; ok {
+		panic("Message handler already exists for address: " + address)
+	}
+
+	a.messageHandlers[address] = handler
+}
+
+// MessageUnrespond removes the messsage handler for the
+// specified address.
+func (a *App) MessageUnrespond(address string) {
+	delete(a.messageHandlers, address)
 }

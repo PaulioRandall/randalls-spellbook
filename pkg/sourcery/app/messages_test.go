@@ -11,45 +11,45 @@ func emptyHandler(_ MessageData) (any, error) {
 	return nil, nil
 }
 
-func Test_Respond_1(t *testing.T) {
+func Test_MessageRespond_1(t *testing.T) {
 	// Registers message handler.
 
 	a := New()
 
-	a.MessageHandle("abc", emptyHandler)
+	a.MessageRespond("abc", emptyHandler)
 
 	require.Equal(t, 1, len(a.messageHandlers))
 	_, found := a.messageHandlers["abc"]
 	require.Equal(t, true, found)
 }
 
-func Test_Respond_2(t *testing.T) {
+func Test_MessageRespond_2(t *testing.T) {
 	// Panics when address used more than once.
 
 	a := New()
 
-	a.MessageHandle("abc", emptyHandler)
+	a.MessageRespond("abc", emptyHandler)
 	require.Panics(t, func() {
-		a.MessageHandle("abc", emptyHandler)
+		a.MessageRespond("abc", emptyHandler)
 	})
 }
 
-func Test_Resign_1(t *testing.T) {
-	// Registers message handler.
+func Test_MessageUnrespond_1(t *testing.T) {
+	// Unregisters message handler.
 
 	a := New()
 
 	a.messageHandlers["abc"] = emptyHandler
-	a.MessageUnhandle("abc")
+	a.MessageUnrespond("abc")
 	require.Equal(t, 0, len(a.messageHandlers))
 }
 
-func Test_Request_1(t *testing.T) {
-	// Responds to a request.
+func Test_Message_1(t *testing.T) {
+	// Responds to a message request.
 
 	a := New()
 
-	a.MessageHandle("abc", func(msg MessageData) (any, error) {
+	a.MessageRespond("abc", func(msg MessageData) (any, error) {
 		v, _ := msg.Arg[string](0)
 		return v, nil
 	})

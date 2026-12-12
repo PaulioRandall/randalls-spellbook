@@ -69,7 +69,8 @@ func New() *App {
 
 		messageHandlers: map[string]MessageProcessor{},
 
-		eventListeners: map[listenerKey]listenerValue{},
+		eventListeners:  map[listenerKey]listenerValue{},
+		eventListeners2: map[listenerKey2]listenerValue2{},
 
 		serverHandlers: map[string]http.Handler{},
 		serverDone:     make(chan bool),
@@ -85,11 +86,19 @@ func New() *App {
 	return a
 }
 
-// OptionErrorProcessor sets the function that processes
-// items sent to the error queue through [App.Error].
-func (a *App) OptionErrorProcessor(processor func(error)) {
-	a.errorQueue.SetProcessor(processor)
+// Error adds an error to the error queue if it's not
+// nil. The app will also put internal errors on the
+// queue. Use [App.SetErrorProcessor] to set the handler
+// for the queue. By default, errors are logged.
+func (a *App) Error(e error) bool {
+	if e != nil {
+		a.errorQueue.Push(e)
+		return true
+	}
+	return false
 }
+
+// -- Options ---
 
 // OptionDebug enables debug mode. Panic ensues if the app
 // is not in the initialisation state.
@@ -101,14 +110,10 @@ func (a *App) OptionDebug() {
 	a.debug = true
 }
 
-// OptionTitle sets application title. Panic ensues if the
-// app is not in the initialisation state.
-func (a *App) OptionTitle(title string) {
-	if a.state > StateInit {
-		panic("Can't do that after the app has launched")
-	}
-
-	a.title = title
+// OptionErrorProcessor sets the function that processes
+// items sent to the error queue through [App.Error].
+func (a *App) OptionErrorProcessor(processor func(error)) {
+	a.errorQueue.SetProcessor(processor)
 }
 
 // OptionSize sets the initial size of the application
@@ -123,22 +128,17 @@ func (a *App) OptionSize(width, height int) {
 	a.height = height
 }
 
-// Status returns the current app state.
-func (a *App) Status() State {
-	return a.state
+// OptionTitle sets application title. Panic ensues if the
+// app is not in the initialisation state.
+func (a *App) OptionTitle(title string) {
+	if a.state > StateInit {
+		panic("Can't do that after the app has launched")
+	}
+
+	a.title = title
 }
 
-// Error adds an error to the error queue if it's not
-// nil. The app will also put internal errors on the
-// queue. Use [App.SetErrorProcessor] to set the handler
-// for the queue. By default, errors are logged.
-func (a *App) Error(e error) bool {
-	if e != nil {
-		a.errorQueue.Push(e)
-		return true
-	}
-	return false
-}
+// -- Runtime --
 
 // Launch starts the application and blocks until it exits.
 // Panic ensues if the application is already running.
@@ -221,4 +221,9 @@ func (a *App) Liberate() {
 	if a.webview == nil {
 		a.webview.Terminate()
 	}
+}
+
+// Lifecycle returns the current app state.
+func (a *App) Lifecycle() State {
+	return a.state
 }

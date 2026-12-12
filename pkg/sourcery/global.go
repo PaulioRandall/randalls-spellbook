@@ -33,112 +33,107 @@ func GlobalApp() *app.App {
 // GlobalReset discards the underlying app and creates a
 // new one. Panic ensues if the current app is running.
 func GlobalReset() {
-	if globalApp.Status() == StateRunning {
+	if globalApp.Lifecycle() == StateRunning {
 		panic("Can't do that while the current app is running")
 	}
 
 	globalApp = app.New()
 }
 
-func OptionErrorProcessor(processor func(error)) {
-	globalApp.OptionErrorProcessor(processor)
-}
+// --- Options ---
 
-func OptionDebug() {
+func AppOptionDebug() {
 	globalApp.OptionDebug()
 }
 
-func OptionTitle(title string) {
-	globalApp.OptionTitle(title)
+func AppOptionErrorProcessor(processor func(error)) {
+	globalApp.OptionErrorProcessor(processor)
 }
 
-func OptionSize(width, height int) {
+func AppOptionSize(width, height int) {
 	globalApp.OptionSize(width, height)
 }
 
-// --- MessageData Bus ---
+func AppOptionTitle(title string) {
+	globalApp.OptionTitle(title)
+}
 
+// --- Errors ---
+
+func AppError(e error) {
+	globalApp.Error(e)
+}
+
+// --- Messages ---
+
+// @deprecated
 func MakeMessage(address string, args ...any) MessageData {
 	return app.MakeMessage(address, args...)
 }
 
-func MessageHandle(address string, handler MessageProcessor) {
-	globalApp.MessageHandle(address, handler)
-}
-
-func MessageUnhandle(address string) {
-	globalApp.MessageUnhandle(address)
-}
-
-func Message(address string, args ...any) (any, error) {
+func AppMessage(address string, args ...any) (any, error) {
 	return globalApp.Message(address, args...)
 }
 
-// --- Event Bus ---
+func AppMessageRespond(address string, handler MessageProcessor) {
+	globalApp.MessageRespond(address, handler)
+}
 
+func AppMessageUnrespond(address string) {
+	globalApp.MessageUnrespond(address)
+}
+
+// --- Events ---
+
+// @deprecated
 func MakeEvent(eventType string, args ...any) EventData {
 	return app.MakeEvent(eventType, args...)
 }
 
-func EventOn(nameSpace, eventType string, listener EventListener) {
-	globalApp.EventOn(nameSpace, eventType, listener)
+func AppEvent(eventType string, args ...any) {
+	globalApp.Event(eventType, args...)
 }
 
-func EventOnce(nameSpace, eventType string, listener EventListener) {
-	globalApp.EventOnce(nameSpace, eventType, listener)
-}
-
-func EventOff(nameSpace, eventType string) {
+func AppEventOff(nameSpace, eventType string) {
 	globalApp.EventOff(nameSpace, eventType)
 }
 
-func Event(eventType string, args ...any) {
-	globalApp.Event(eventType, args...)
+func AppEventOn(nameSpace, eventType string, listener EventListener) {
+	globalApp.EventOn(nameSpace, eventType, listener)
+}
+
+func AppEventOnce(nameSpace, eventType string, listener EventListener) {
+	globalApp.EventOnce(nameSpace, eventType, listener)
 }
 
 // --- Server ---
 
-func ServerHandler(path string, handler http.Handler) {
+func AppServerHandler(path string, handler http.Handler) {
 	globalApp.ServerHandler(path, handler)
 }
 
-func ServerFunc(path string, handler http.HandlerFunc) {
+func AppServerFunc(path string, handler http.HandlerFunc) {
 	globalApp.ServerFunc(path, handler)
 }
 
-func ServerHost() string {
+func AppServerHost() string {
 	return globalApp.ServerHost()
 }
 
 // --- Runtime ---
 
-// Status returns the state of  app.
-func Status() State {
-	return globalApp.Status()
+func AppLifecycle() State {
+	return globalApp.Lifecycle()
 }
 
-// Error adds an error to the error queue if it's not
-// nil. The app will also put internal errors on the
-// queue. Use [SetErrorProcessor] to set the handler
-// for the queue. By default, errors are logged.
-func Error(e error) {
-	globalApp.Error(e)
-}
-
-// Launch starts the global application and blocks until it
-// exits. Panic ensues if the global application is already
-// running.
-func Launch() {
+func AppLaunch() {
 	globalApp.Launch()
 }
 
-func Laylow() {
+func AppLaylow() {
 	globalApp.Laylow()
 }
 
-// Liberate terminates the global application causing
-// [Launch] to return. Does nothing if the global
-// application is not running.
-func Liberate() {
+func AppLiberate() {
 	globalApp.Liberate()
 }

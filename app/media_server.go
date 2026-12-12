@@ -17,7 +17,7 @@ func ServeMedia(w Res, r *http.Request) {
 		return
 	}
 
-	mAny, e := Message(
+	mAny, e := AppMessage(
 		"Project.GetMediaById",
 		entityId,
 	)
