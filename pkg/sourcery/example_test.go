@@ -14,16 +14,15 @@ func Example() {
 			// Stop the app after this event is handled.
 			defer AppRuntimeStop()
 
-			// Synchronously call the concat message handler.
-			if s, e := AppMessage("concat"); e != nil {
-				AppError(e)
-			} else {
+			// Synchronously call the 'concat' message handler.
+			s, e := AppMessage("concat", "Bob", 64)
+			if e != nil {
 				fmt.Println(s)
 			}
 		}()
 	})
 
-	// Synchronously respond to a message.
+	// Synchronously respond to 'concat' messages.
 	AppMessageOn("concat", func(msg MessageData) (any, error) {
 		name, _ := msg.Arg[string](0)
 		age, _ := msg.Arg[int](1)
