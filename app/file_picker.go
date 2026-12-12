@@ -9,19 +9,12 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery"
+	"github.com/PaulioRandall/randalls-spellbook/pkg/sin"
+	. "github.com/PaulioRandall/randalls-spellbook/pkg/sourcery"
 )
 
 func randomEntityId() string {
 	return uuid.New().String()
-}
-
-type FilePicker struct{}
-
-func init() {
-	sourcery.Append(
-		sourcery.OptionEntity(&FilePicker{}),
-	)
 }
 
 type DirEntries struct {
@@ -38,7 +31,12 @@ type DirEntry struct {
 
 // DoesFileExist returns true if the passed path is a file
 // that exists.
-func (fp *FilePicker) DoesFileExist(path string) (bool, error) {
+func DoesFileExist(msg MessageData) (any, error) {
+	path, ok := msg.Arg[string](0)
+	if !ok {
+		return nil, sin.Err("DoesFileExist is missing path argument")
+	}
+
 	_, e := os.Stat(path)
 
 	if errors.Is(e, os.ErrNotExist) {
@@ -57,7 +55,12 @@ func (fp *FilePicker) DoesFileExist(path string) (bool, error) {
 // AI generated.
 //
 // TODO: Clean.
-func (fp *FilePicker) ListFilesInDir(path string) (DirEntries, error) {
+func ListFilesInDir(msg MessageData) (any, error) {
+	path, ok := msg.Arg[string](0)
+	if !ok {
+		return nil, sin.Err("ListFilesInDir is missing path argument")
+	}
+
 	var zero DirEntries
 
 	if strings.TrimSpace(path) == "" {

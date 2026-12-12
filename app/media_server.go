@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"os"
 
-	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery2"
+	. "github.com/PaulioRandall/randalls-spellbook/pkg/sourcery"
 )
 
 type Res = http.ResponseWriter
@@ -17,7 +17,7 @@ func ServeMedia(w Res, r *http.Request) {
 		return
 	}
 
-	mAny, e := sourcery.Message(
+	mAny, e := Message(
 		"Project.GetMediaById",
 		entityId,
 	)

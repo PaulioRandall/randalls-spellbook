@@ -3,7 +3,7 @@ package sourcery
 import (
 	"net/http"
 
-	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery2/app"
+	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/app"
 )
 
 type EventData = app.EventData

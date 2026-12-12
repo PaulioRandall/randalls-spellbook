@@ -2,7 +2,7 @@ package app
 
 import (
 	"github.com/PaulioRandall/randalls-spellbook/pkg/sin"
-	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery2"
+	. "github.com/PaulioRandall/randalls-spellbook/pkg/sourcery"
 	"github.com/PaulioRandall/randalls-spellbook/pkg/stormy"
 )
 
@@ -12,20 +12,7 @@ type Project struct {
 	currentMediaId string
 }
 
-func init() {
-	p := &Project{}
-
-	sourcery.ServerFunc("/media/", ServeMedia)
-
-	sourcery.MessageHandle("Project.Open", p.Open)
-	sourcery.MessageHandle("Project.Close", p.Close)
-	sourcery.MessageHandle("Project.Path", p.Path)
-	sourcery.MessageHandle("Project.ListMedia", p.ListMedia)
-	sourcery.MessageHandle("Project.GetMediaById", p.GetMediaById)
-	sourcery.MessageHandle("Project.DeleteMedia", p.DeleteMedia)
-}
-
-func (p *Project) Open(msg sourcery.MessageData) (any, error) {
+func (p *Project) Open(msg MessageData) (any, error) {
 	path, ok := msg.Arg[string](0)
 
 	if !ok {
@@ -33,7 +20,7 @@ func (p *Project) Open(msg sourcery.MessageData) (any, error) {
 	}
 
 	if p.db != nil {
-		p.Close(sourcery.MessageData{})
+		p.Close(MessageData{})
 	}
 
 	db, e := stormy.Open(path)
@@ -47,7 +34,7 @@ func (p *Project) Open(msg sourcery.MessageData) (any, error) {
 	return nil, nil
 }
 
-func (p *Project) Close(_ sourcery.MessageData) (any, error) {
+func (p *Project) Close(_ MessageData) (any, error) {
 	if p.db == nil {
 		return nil, nil
 	}
@@ -60,6 +47,6 @@ func (p *Project) Close(_ sourcery.MessageData) (any, error) {
 	return nil, p.db.Close()
 }
 
-func (p *Project) Path(_ sourcery.MessageData) (any, error) {
+func (p *Project) Path(_ MessageData) (any, error) {
 	return p.path, nil
 }

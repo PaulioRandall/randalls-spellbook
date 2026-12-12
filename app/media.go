@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/PaulioRandall/randalls-spellbook/pkg/sin"
-	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery2"
+	. "github.com/PaulioRandall/randalls-spellbook/pkg/sourcery"
 )
 
 // MediaTypeVideo is only used by video implementations
@@ -99,7 +99,7 @@ func (p *Project) GetCurrentMedia() (any, error) {
 		return nil, nil
 	} else {
 		return p.GetMediaById(
-			sourcery.MakeMessage("", p.currentMediaId),
+			MakeMessage("", p.currentMediaId),
 		)
 	}
 }
@@ -111,7 +111,7 @@ func (p *Project) SetCurrentMedia(id string) error {
 	}
 
 	mAny, e := p.GetMediaById(
-		sourcery.MakeMessage("", id),
+		MakeMessage("", id),
 	)
 	m, _ := mAny.(Media)
 
@@ -129,7 +129,7 @@ func (p *Project) SetCurrentMedia(id string) error {
 	return nil
 }
 
-func (p *Project) ListMedia(_ sourcery.MessageData) (any, error) {
+func (p *Project) ListMedia(_ MessageData) (any, error) {
 	return p.db.List(Media{}, "")
 }
 
@@ -141,7 +141,7 @@ func (p *Project) AddMedia(m Media) (any, error) {
 	return any(m), e
 }
 
-func (p *Project) GetMediaById(msg sourcery.MessageData) (any, error) {
+func (p *Project) GetMediaById(msg MessageData) (any, error) {
 	id, ok := msg.Arg[string](0)
 	if !ok {
 		sin.Err("Project.GetMediaById requires an 'id'")
@@ -151,7 +151,7 @@ func (p *Project) GetMediaById(msg sourcery.MessageData) (any, error) {
 	return any(m), e
 }
 
-func (p *Project) DeleteMedia(msg sourcery.MessageData) (any, error) {
+func (p *Project) DeleteMedia(msg MessageData) (any, error) {
 	id, ok := msg.Arg[string](0)
 	if !ok {
 		sin.Err("Project.DeleteMedia requires an 'id'")
