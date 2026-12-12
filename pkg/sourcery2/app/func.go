@@ -40,6 +40,12 @@ var (
 	ErrArgMismatch = sin.Err(
 		"Mismatch between expected and given arguments",
 	)
+
+	// ErrBadCast occurs when the generic type does not match
+	// the type of the function's first return value.
+	ErrBadCast = sin.Err(
+		"Cannot cast return value to T",
+	)
 )
 
 // validateFunction returns nil if the passed function may
@@ -71,29 +77,61 @@ func validateFunction(f any) error {
 	return nil
 }
 
-func callRecover[T any](f any) (v T, e error, r any) {
+func callRecover[T any](f any, args []any) (v T, e error, r any) {
 	defer func() {
 		r = recover()
 	}()
 
-	v, e = call[T](f)
+	v, e = call[T](f, args)
 	return
 }
 
-func call[T any](f any) (v T, e error) {
+func call[T any](f any, args []any) (v T, e error) {
 	var zero T
-	return zero, nil
+
+	if e := validateFunction(f); e != nil {
+		return zero, e
+	}
+
+	argVals, e := parseArgs(f, args)
+	if e != nil {
+		return zero, e
+	}
+
+	fVal := reflect.ValueOf(f)
+	return callWithValues[T](fVal, argVals)
 }
 
 // callRecoverJson is the same as [call] except it recovers
 // from panics and returns the value as the third output.
-func callRecoverJson(f any, jsonArgs string) (v any, e error, r any) {
+func callRecoverJson[T any](f any, jsonArgs string) (v T, e error, r any) {
 	defer func() {
 		r = recover()
 	}()
 
-	v, e = callWithJson(f, jsonArgs)
+	v, e = callWithJson[T](f, jsonArgs)
 	return v, e, nil
+}
+
+func parseArgs(f any, args []any) ([]reflect.Value, error) {
+	typ := reflect.TypeOf(f)
+
+	e := validateArgsLength(typ, len(args))
+	if e != nil {
+		return nil, ErrArgMismatch.Wrap(e)
+	}
+
+	if len(args) == 0 {
+		return nil, nil
+	}
+
+	argVals := make([]reflect.Value, len(args))
+
+	for i, arg := range args {
+		argVals[i] = reflect.ValueOf(arg)
+	}
+
+	return argVals, nil
 }
 
 // callWithJson invokes the function f with the arguments
@@ -109,38 +147,20 @@ func callRecoverJson(f any, jsonArgs string) (v any, e error, r any) {
 // If the function has 1 output that satisfies the error
 // interface then it will be returned as both the value and
 // the error.
-func callWithJson(f any, jsonArgs string) (any, error) {
+func callWithJson[T any](f any, jsonArgs string) (T, error) {
+	var zero T
+
 	if e := validateFunction(f); e != nil {
-		return nil, e
+		return zero, e
 	}
 
 	args, e := parseJsonArgs(f, jsonArgs)
 	if e != nil {
-		return nil, e
+		return zero, e
 	}
 
-	val := reflect.ValueOf(f)
-	res := val.Call(args)
-
-	switch len(res) {
-	case 0:
-		return nil, nil
-	case 1:
-		v := res[0].Interface()
-		if err, ok := v.(error); ok {
-			return v, err
-		}
-		return v, nil
-	case 2:
-		v := res[0].Interface()
-		anyErr := res[1].Interface()
-		if anyErr == nil {
-			return v, nil
-		}
-		return v, anyErr.(error)
-	default:
-		panic("Unreachable code.")
-	}
+	fVal := reflect.ValueOf(f)
+	return callWithValues[T](fVal, args)
 }
 
 func parseJsonArgs(
@@ -231,4 +251,38 @@ func createPointerValueToParam(
 	}
 
 	return reflect.New(paramTyp)
+}
+
+func callWithValues[T any](
+	f reflect.Value,
+	args []reflect.Value,
+) (T, error) {
+	var v any
+	var e error
+
+	res := f.Call(args)
+
+	switch len(res) {
+	case 0:
+		// Skip
+	case 1:
+		v = res[0].Interface()
+		if err, ok := v.(error); ok {
+			v, e = err, err
+		}
+	case 2:
+		v = res[0].Interface()
+		if err := res[1].Interface(); err != nil {
+			e = err.(error)
+		}
+	default:
+		panic("Unreachable code.")
+	}
+
+	if out, ok := v.(T); ok {
+		return out, e
+	}
+
+	var zero T
+	return zero, ErrBadCast
 }

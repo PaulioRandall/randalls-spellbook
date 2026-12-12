@@ -9,21 +9,28 @@
 		xCenter = false,
 	} = $props()
 
+	// svelte-ignore non_reactive_update
 	let xClass = 'x-left'
+
+	// svelte-ignore non_reactive_update
 	let yClass = 'y-top'
 
+	// svelte-ignore state_referenced_locally
 	if (right) {
 		xClass = 'x-right'
 	}
 
+	// svelte-ignore state_referenced_locally
 	if (xCenter) {
 		xClass = 'x-center'
 	}
 
+	// svelte-ignore state_referenced_locally
 	if (bottom) {
 		yClass = 'y-bottom'
 	}
 
+	// svelte-ignore state_referenced_locally
 	if (yCenter) {
 		yClass = 'y-center'
 	}

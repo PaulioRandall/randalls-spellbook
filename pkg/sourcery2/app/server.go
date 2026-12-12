@@ -26,6 +26,8 @@ func (a *App) ServerHandler(path string, handler http.Handler) {
 	a.serverHandlers[path] = handler
 }
 
+// ServerFunc is the same as [App.ServerHandler] except
+// it acceps a http.HandlerFunc.
 func (a *App) ServerFunc(path string, handler http.HandlerFunc) {
 	a.ServerHandler(path, http.HandlerFunc(handler))
 }

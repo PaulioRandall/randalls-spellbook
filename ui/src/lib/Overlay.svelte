@@ -1,8 +1,9 @@
 <script>
 	import { untrack } from 'svelte'
 
-	let { children } = $props()
+	let { children, zIndex = 'auto' } = $props()
 	let active = $state(true)
+	let zIdx = $derived(zIndex)
 
 	export function isShowing() {
 		return untrack(() => active)
@@ -19,10 +20,14 @@
 	export function toggle() {
 		active = !active
 	}
+
+	export function setZ(v) {
+		zIdx = v
+	}
 </script>
 
 {#if active}
-	<div class="overlay">
+	<div class="overlay" style:z-index={zIdx}>
 		<div class="content">
 			{@render children?.()}
 		</div>
