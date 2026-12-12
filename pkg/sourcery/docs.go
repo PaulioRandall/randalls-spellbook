@@ -5,4 +5,68 @@
 // app package. Since its possible to access app functions
 // from anywhere, without needing to pass around an App
 // instance, user apps can be built highly modular.
+//
+// See the 'app' sub package for more information.
+//
+// # Global
+//
+// The global application can be accessed and reset when
+// not running.
+//
+//   - [Application]
+//   - [ApplicationReset]
+//
+// # Runtime
+//
+// The app runs on the executing process.
+//
+//   - [AppRuntimeStart]
+//   - [AppRuntimeStop]
+//   - [AppRuntimeAwait]
+//
+// # Window
+//
+// Some configuration is available. Debug mode can't be set
+// once app is running.
+//
+//   - [AppWindowDebug]
+//   - [AppWindowSize]
+//   - [AppWindowTitle]
+//
+// # Events
+//
+// The event system is asynchronous queue-based one-to-many
+// communication.
+//
+//   - [AppEvent]
+//   - [AppEventAwait]
+//   - [AppEventOnce]
+//   - [AppEventOn]
+//   - [AppEventOff]
+//
+// # Messages
+//
+// The message system is synchronous one-to-one
+// communication.
+//
+//   - [AppMessage]
+//   - [AppMessageOn]
+//   - [AppMessageOff]
+//
+// # Server
+//
+// The server uses standard net/http package types and
+// runs on a random loopback port.
+//
+//   - [AppServerHandler]
+//   - [AppServerFunc]
+//   - [AppServerHost]
+//
+// # Errors
+//
+// The error system is asynchronous queue-based.
+//
+//   - [AppError]
+//   - [AppErrorAwait]
+//   - [AppErrorProcessor]
 package sourcery

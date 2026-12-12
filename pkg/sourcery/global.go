@@ -6,11 +6,12 @@ import (
 	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/app"
 )
 
+type AppMessageProcessor = app.MessageProcessor
+type AppState = app.State
+
 type EventData = app.EventData
 type EventListener = app.EventListener
 type MessageData = app.MessageData
-type MessageProcessor = app.MessageProcessor
-type State = app.State
 
 const (
 	StateInit    = app.StateInit
@@ -41,22 +42,18 @@ func ApplicationReset() {
 	globalApp = app.New()
 }
 
-// --- Options ---
+// --- Window ---
 
-func AppOptionDebug() {
-	globalApp.OptionDebug()
+func AppWindowDebug() {
+	globalApp.WindowDebug()
 }
 
-func AppOptionErrorProcessor(processor func(error)) {
-	globalApp.OptionErrorProcessor(processor)
+func AppWindowSize(width, height int) {
+	globalApp.WindowSize(width, height)
 }
 
-func AppOptionSize(width, height int) {
-	globalApp.OptionSize(width, height)
-}
-
-func AppOptionTitle(title string) {
-	globalApp.OptionTitle(title)
+func AppWindowTitle(title string) {
+	globalApp.WindowTitle(title)
 }
 
 // --- Errors ---
@@ -65,8 +62,12 @@ func AppError(e error) bool {
 	return globalApp.Error(e)
 }
 
-func AppErrorWait() {
-	globalApp.ErrorWait()
+func AppErrorAwait(e error) {
+	globalApp.ErrorAwait(e)
+}
+
+func AppErrorProcessor(processor func(error)) {
+	globalApp.ErrorProcessor(processor)
 }
 
 // --- Messages ---
@@ -80,12 +81,12 @@ func AppMessage(address string, args ...any) (any, error) {
 	return globalApp.Message(address, args...)
 }
 
-func AppMessageResponse(address string, handler MessageProcessor) {
-	globalApp.MessageResponse(address, handler)
+func AppMessageOn(address string, handler AppMessageProcessor) {
+	globalApp.MessageOn(address, handler)
 }
 
-func AppMessageUnresponse(address string) {
-	globalApp.MessageUnresponse(address)
+func AppMessageOff(address string) {
+	globalApp.MessageOff(address)
 }
 
 // --- Events ---
@@ -131,18 +132,18 @@ func AppServerHost() string {
 
 // --- Runtime ---
 
-func AppRuntimeState() State {
+func AppRuntimeState() AppState {
 	return globalApp.RuntimeState()
 }
 
-func AppRuntimeLaunch() {
-	globalApp.RuntimeLaunch()
+func AppRuntimeStart() {
+	globalApp.RuntimeStart()
 }
 
-func AppRuntimeWait() {
-	globalApp.RuntimeWait()
+func AppRuntimeStop() {
+	globalApp.RuntimeStop()
 }
 
-func AppRuntimeExit() {
-	globalApp.RuntimeExit()
+func AppRuntimeAwait() {
+	globalApp.RuntimeAwait()
 }

@@ -16,7 +16,7 @@
 			Description: textareaSvox.text,
 		}
 
-		Go.Request('Project.AddObservation', ob)
+		Go.Message('Project.AddObservation', ob)
 			.then(() => textareaSvox.setText(''))
 			.catch(console.error)
 	}

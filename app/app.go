@@ -11,20 +11,20 @@ func Run(ui fs.FS) {
 	AppServerHandler("/", http.FileServerFS(ui))
 
 	p := &Project{}
-	AppMessageResponse("Project.Open", p.Open)
-	AppMessageResponse("Project.Close", p.Close)
-	AppMessageResponse("Project.Path", p.Path)
-	AppMessageResponse("Project.ListMedia", p.ListMedia)
-	AppMessageResponse("Project.GetMediaById", p.GetMediaById)
-	AppMessageResponse("Project.DeleteMedia", p.DeleteMedia)
+	AppMessageOn("Project.Open", p.Open)
+	AppMessageOn("Project.Close", p.Close)
+	AppMessageOn("Project.Path", p.Path)
+	AppMessageOn("Project.ListMedia", p.ListMedia)
+	AppMessageOn("Project.GetMediaById", p.GetMediaById)
+	AppMessageOn("Project.DeleteMedia", p.DeleteMedia)
 	AppServerFunc("/media/", ServeMedia)
 
-	AppMessageResponse("FilePicker.DoesFileExist", DoesFileExist)
-	AppMessageResponse("FilePicker.ListFilesInDir", ListFilesInDir)
+	AppMessageOn("FilePicker.DoesFileExist", DoesFileExist)
+	AppMessageOn("FilePicker.ListFilesInDir", ListFilesInDir)
 
-	AppOptionDebug()
-	AppOptionTitle("Randall's Spellbook")
-	AppOptionSize(1000, 720)
+	AppWindowDebug()
+	AppWindowTitle("Randall's Spellbook")
+	AppWindowSize(1000, 720)
 
-	AppRuntimeLaunch()
+	AppRuntimeStart()
 }

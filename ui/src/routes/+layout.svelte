@@ -11,7 +11,7 @@
 
 	async function openTestProject() {
 		// Auto closes current project.
-		Go.Request('Project.Open', './testproject/data.sqlite')
+		Go.Message('Project.Open', './testproject/data.sqlite')
 			.then(() => {
 				overlay.hide()
 				goto('/media')

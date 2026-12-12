@@ -6,13 +6,13 @@
 	let mediaList = $state([])
 
 	function deleteMedia(event) {
-		Go.Request('Project.DeleteMedia', this.EntityId) //
+		Go.Message('Project.DeleteMedia', this.EntityId) //
 			.then(updateMediaList)
 			.catch(console.error)
 	}
 
 	function updateMediaList() {
-		Go.Request('Project.ListMedia') //
+		Go.Message('Project.ListMedia') //
 			.then((result) => (mediaList = result))
 			.catch(console.error)
 	}

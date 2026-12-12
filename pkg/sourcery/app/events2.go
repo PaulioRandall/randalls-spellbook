@@ -40,10 +40,20 @@ func (a *App) Event2(eventType string, args ...any) {
 	*/
 }
 
-// EventAwait dispatches an event like [App.Event] but
-// execution is suspended until the event has been handled.
+// EventAwait dispatches an event (see [App.Event]) if
+// eventType is not empty, but execution is suspended
+// until the event has been handled. If eventType is empty
+// then no event is queued and execution is suspended until
+// the whole event queue is empty. The latter case is
+// useful on app exit when you want to ensure all exit
+// related events have finished.
 func (a *App) EventAwait(eventType string, args ...any) {
 	/*
+		if eventType == "" {
+			a.eventQueue.Wait()
+			return
+		}
+
 		a.eventQueue.Await(eventData{
 			eventType,
 			args,

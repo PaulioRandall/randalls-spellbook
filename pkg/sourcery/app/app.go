@@ -97,18 +97,28 @@ func (a *App) Error(e error) bool {
 	return false
 }
 
-// ErrorWait suspends execution until the error queue is
+// ErrorAwait suspends execution until the error queue is
 // empty. Useful after app exit to ensure errors are
 // logged or handled before the program exits.
-func (a *App) ErrorWait() {
-	a.errorQueue.Wait()
+func (a *App) ErrorAwait(e error) {
+	if e != nil {
+		a.errorQueue.Await(e)
+	} else {
+		a.errorQueue.Wait()
+	}
 }
 
-// -- Options ---
+// ErrorProcessor sets the function that processes
+// items sent to the error queue through [App.Error].
+func (a *App) ErrorProcessor(processor func(error)) {
+	a.errorQueue.SetProcessor(processor)
+}
 
-// OptionDebug enables debug mode. Panic ensues if the app
+// -- Window ---
+
+// WindowDebug enables debug mode. Panic ensues if the app
 // is not in the initialisation state.
-func (a *App) OptionDebug() {
+func (a *App) WindowDebug() {
 	if a.state > StateInit {
 		panic("Can't do that after the app has launched")
 	}
@@ -116,40 +126,36 @@ func (a *App) OptionDebug() {
 	a.debug = true
 }
 
-// OptionErrorProcessor sets the function that processes
-// items sent to the error queue through [App.Error].
-func (a *App) OptionErrorProcessor(processor func(error)) {
-	a.errorQueue.SetProcessor(processor)
-}
-
-// OptionSize sets the initial size of the application
+// WindowSize sets the initial size of the application
 // window. Panic ensues if the app is not in the
 // initialisation state.
-func (a *App) OptionSize(width, height int) {
-	if a.state > StateInit {
-		panic("Can't do that after the app has launched")
+func (a *App) WindowSize(width, height int) {
+	if a.webview != nil {
+		a.webview.SetSize(width, height, engine.HintNone)
+	} else {
+		a.width = width
+		a.height = height
 	}
-
-	a.width = width
-	a.height = height
 }
 
-// OptionTitle sets application title. Panic ensues if the
+// WindowTitle sets application title. Panic ensues if the
 // app is not in the initialisation state.
-func (a *App) OptionTitle(title string) {
-	if a.state > StateInit {
-		panic("Can't do that after the app has launched")
+func (a *App) WindowTitle(title string) {
+	if a.webview != nil {
+		a.webview.Dispatch(func() {
+			a.webview.SetTitle(title)
+		})
+	} else {
+		a.title = title
 	}
-
-	a.title = title
 }
 
 // -- Runtime --
 
-// RuntimeLaunch starts the application and blocks until
+// RuntimeStart starts the application and blocks until
 // it exits. Panic ensues if the application is already
 // running.
-func (a *App) RuntimeLaunch() {
+func (a *App) RuntimeStart() {
 	a.state = StateRunning
 
 	// Server 1st because webview setup depends on it.
@@ -188,9 +194,9 @@ func (a *App) setupWebview() {
 }
 
 func (a *App) setupMessageBus() {
-	e := a.webview.Bind("_GoRequest", a.Message)
+	e := a.webview.Bind("_GoMessage", a.Message)
 	if !a.Error(e) {
-		a.webview.Init(`Go.Message = _GoRequest;`)
+		a.webview.Init(`Go.Message = _GoMessage;`)
 	}
 }
 
@@ -215,16 +221,16 @@ func (a *App) cleanUpWebview() {
 	a.webview = nil
 }
 
-// RuntimeWait waits until the application has terminated
+// RuntimeAwait waits until the application has terminated
 // and finished cleaning up.
-func (a *App) RuntimeWait() {
+func (a *App) RuntimeAwait() {
 	<-a.done
 }
 
-// RuntimeExit terminates the application causing [Launch]
+// RuntimeStop terminates the application causing [Launch]
 // to return after clean up. Does nothing if the
 // application is not running.
-func (a *App) RuntimeExit() {
+func (a *App) RuntimeStop() {
 	if a.webview == nil {
 		a.webview.Terminate()
 	}
