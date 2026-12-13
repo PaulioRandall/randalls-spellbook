@@ -12,13 +12,13 @@ import (
 	"github.com/PaulioRandall/randalls-spellbook/pkg/mutexmap"
 )
 
-type jsFuncRequest struct {
+type frontendRequest struct {
 	waiter sync.WaitGroup
 	result any
 	err    any
 }
 
-func (req *jsFuncRequest) parseError() error {
+func (req *frontendRequest) parseError() error {
 	// Always check nil first!
 	if req.err == nil {
 		return nil
@@ -37,7 +37,7 @@ func (req *jsFuncRequest) parseError() error {
 	return errors.New("Could not convert JS error to Go error")
 }
 
-func (req *jsFuncRequest) getResult[T any]() (T, error) {
+func (req *frontendRequest) getResult[T any]() (T, error) {
 	var result T
 	err := req.parseError()
 
@@ -60,26 +60,27 @@ func (req *jsFuncRequest) getResult[T any]() (T, error) {
 	return result, err
 }
 
-func (a *App) initJsFuncCaller() {
-	a.jsFuncRequestMap = mutexmap.New[string, *jsFuncRequest]()
-	a.webview.Bind("_GoJsFuncCalled", a.jsFuncCalled)
-}
-
-func (a *App) callJsFunc[T any](jsFunc string, args ...any) (T, error) {
+// TODO: Change this system so the frontend registers
+// handlers on the frontend side. Then this function
+// invokes those handlers.
+//
+// Frontend synchronously calls a frontend function. The
+// function must be globally accessible.
+func (a *App) Frontend[T any](jsFunc string, args ...any) (T, error) {
 	a.webviewLock.RLock()
 	defer a.webviewLock.RUnlock()
 
 	var zero T
 
-	if a.webview == nil || a.jsFuncRequestMap == nil {
+	if a.webview == nil || a.frontendRequestMap == nil {
 		return zero, errors.New(
 			"JS function calling is only available when app is running",
 		)
 	}
 
 	waiterId := uuid.New().String()
-	req := &jsFuncRequest{}
-	a.jsFuncRequestMap.Put(waiterId, req)
+	req := &frontendRequest{}
+	a.frontendRequestMap.Put(waiterId, req)
 
 	jsonArgs, e := jsonifyArgs(args)
 	if e != nil {
@@ -116,7 +117,7 @@ func (a *App) callJsFunc[T any](jsFunc string, args ...any) (T, error) {
 	req.waiter.Wait()
 
 	// No longer need.
-	a.jsFuncRequestMap.Delete(waiterId)
+	a.frontendRequestMap.Delete(waiterId)
 
 	return req.getResult[T]()
 }
@@ -132,16 +133,21 @@ func jsonifyArgs(args []any) (string, error) {
 	return string(jsonByteArgs), nil
 }
 
-func (a *App) jsFuncCalled(waiterId string, result any, err any) {
-	if req, ok := a.jsFuncRequestMap.Get(waiterId); ok {
+func (a *App) frontendCalled(waiterId string, result any, err any) {
+	if req, ok := a.frontendRequestMap.Get(waiterId); ok {
 		req.result = result
 		req.err = err
 		req.waiter.Done()
 	} else {
 		e := fmt.Errorf(
-			"jsFuncCalled was invoked with unknown waiter ID: %s",
+			"frontendCalled was invoked with unknown waiter ID: %s",
 			waiterId,
 		)
 		a.Error(e)
 	}
+}
+
+func (a *App) setupJsFuncCaller() {
+	a.frontendRequestMap = mutexmap.New[string, *frontendRequest]()
+	a.webview.Bind("_GoJsFuncCalled", a.frontendCalled)
 }

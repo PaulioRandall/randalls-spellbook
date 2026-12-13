@@ -15,7 +15,7 @@
 	setContext('gotoProjectView', (name) => view.setValue(name))
 
 	function loadProject() {
-		Go.Message('Project.Path') //
+		Go.Backend('Project.Path') //
 			.then(onProjectLoaded)
 			.catch(console.error)
 	}

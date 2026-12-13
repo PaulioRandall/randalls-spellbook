@@ -20,7 +20,7 @@
 	}
 
 	function onPick(path) {
-		Go.Message('Project.Open', path)
+		Go.Backend('Project.Open', path)
 			.then(() => enableTab('mediaList', true))
 			.then(() => gotoTab('mediaList'))
 			.catch(console.error)
@@ -28,7 +28,7 @@
 
 	function openTestProject() {
 		// TEMP
-		Go.Message('Project.Open', './testproject/data.sqlite')
+		Go.Backend('Project.Open', './testproject/data.sqlite')
 			.then(() => enableTab('mediaList', true))
 			.then(() => gotoTab('mediaList'))
 			.catch(console.error)

@@ -54,7 +54,7 @@
 			localPath,
 		}
 
-		Go.Message('Project.AddMedia', media)
+		Go.Backend('Project.AddMedia', media)
 			.then((media) => {
 				goto(`/media/view?entity_id=${media.EntityId}`)
 			})

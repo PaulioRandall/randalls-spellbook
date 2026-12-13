@@ -12,7 +12,7 @@
 	}
 
 	async function queryDir(path) {
-		dir = await Go.Message('FilePicker.ListFilesInDir', path) //
+		dir = await Go.Backend('FilePicker.ListFilesInDir', path) //
 			.catch(console.error)
 	}
 

@@ -10,7 +10,7 @@
 	function updateObservationList(media) {
 		untrack(() => {
 			if (!!media) {
-				Go.Message('Project.ListObservationsByMediaId', media.EntityId) //
+				Go.Backend('Project.ListObservationsByMediaId', media.EntityId) //
 					.then((result) => (observationList = result))
 					.catch(console.error)
 			}

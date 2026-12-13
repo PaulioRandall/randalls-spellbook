@@ -16,14 +16,6 @@
 //   - [Application]
 //   - [ApplicationReset]
 //
-// # Runtime
-//
-// The app runs on the executing process.
-//
-//   - [AppRuntimeStart]
-//   - [AppRuntimeStop]
-//   - [AppRuntimeAwait]
-//
 // # Window
 //
 // Window configuration is available. Debug mode can't be
@@ -32,6 +24,31 @@
 //   - [AppWindowDebug]
 //   - [AppWindowSize]
 //   - [AppWindowTitle]
+//
+// # Server
+//
+// The server uses standard net/http package types and
+// runs on a random loopback port.
+//
+//   - [AppServerHandler]
+//   - [AppServerFunc]
+//   - [AppServerHost]
+//
+// # Backend
+//
+// The backend system provides synchronous one-to-one
+// function-based client-server communication.
+//
+//   - [AppBackendOn]
+//   - [AppBackendOff]
+//   - [AppBackend]
+//
+// # Frontend
+//
+// The frontend system provides synchronous frontend
+// function calling from the backend.
+//
+//   - [AppFrontend]
 //
 // # Events
 //
@@ -44,23 +61,13 @@
 //   - [AppEvent]
 //   - [AppEventAwait]
 //
-// # Messages
+// # Runtime
 //
-// The message system is synchronous one-to-one
-// communication (request and response).
+// The app runs on the executing process.
 //
-//   - [AppMessageOn]
-//   - [AppMessageOff]
-//   - [AppMessage]
-//
-// # Server
-//
-// The server uses standard net/http package types and
-// runs on a random loopback port.
-//
-//   - [AppServerHandler]
-//   - [AppServerFunc]
-//   - [AppServerHost]
+//   - [AppRuntimeStart]
+//   - [AppRuntimeStop]
+//   - [AppRuntimeAwait]
 //
 // # Errors
 //

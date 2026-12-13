@@ -42,11 +42,11 @@ type App struct {
 	state State
 	done  chan bool
 
-	jsFuncRequestMap *mutexmap.MutexMap[string, *jsFuncRequest]
+	frontendRequestMap *mutexmap.MutexMap[string, *frontendRequest]
 
 	errorQueue *queue.ProcessQueue[error]
 
-	messageHandlers map[string]any
+	backendHandlers map[string]any
 
 	eventListeners map[listenerKey]listenerValue
 	eventQueue     *queue.ProcessQueue[eventEntry]
@@ -70,7 +70,7 @@ func New() *App {
 		width:  800,
 		height: 600,
 
-		messageHandlers: map[string]any{},
+		backendHandlers: map[string]any{},
 
 		eventListeners: map[listenerKey]listenerValue{},
 
@@ -160,7 +160,13 @@ func (a *App) WindowTitle(title string) {
 func (a *App) RuntimeStart() {
 	a.state = StateRunning
 
-	// TODO: webview lock
+	locked := true
+	a.webviewLock.Lock()
+	defer func() {
+		if locked {
+			a.webviewLock.Unlock()
+		}
+	}()
 
 	// Server 1st because webview setup depends on it.
 	e := a.setupServer()
@@ -168,20 +174,26 @@ func (a *App) RuntimeStart() {
 		return
 	}
 
-	// Webview 2nd because the even and message busses depend
-	// on it.
+	// Webview 2nd because the event bus and backend systems
+	// depend on it.
 	a.setupWebview()
 
 	// Everything else last.
-	a.initJsFuncCaller()
-	a.setupMessageBus()
+	a.setupJsFuncCaller()
+	a.setupBackend()
 	a.setupEventBus()
 
 	defer close(a.done)
 
 	// *** APP START ***
+	locked = false
+	a.webviewLock.Unlock()
+
 	go a.runServer()
 	a.runWebview()
+
+	locked = true
+	a.webviewLock.Lock()
 	// *** APP STOP ***
 
 	a.state = StateStopped
@@ -196,15 +208,6 @@ func (a *App) setupWebview() {
 	a.webview.SetSize(a.width, a.height, engine.HintNone)
 	a.webview.Navigate("http://" + a.serverHost)
 	a.webview.Init(`const Go = {}`)
-}
-
-func (a *App) setupMessageBus() {
-	e := a.webview.Bind("_GoMessage", func(address string, args ...any) (any, error) {
-		return a.Message[any](address, args...)
-	})
-	if !a.Error(e) {
-		a.webview.Init(`Go.Message = _GoMessage;`)
-	}
 }
 
 func (a *App) runWebview() {

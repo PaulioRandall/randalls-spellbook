@@ -21,7 +21,7 @@
 		})
 
 		// Auto closes current project.
-		Go.Message('Project.Open', './testproject/data.sqlite')
+		Go.Backend('Project.Open', './testproject/data.sqlite')
 			.then(() => {
 				overlay.hide()
 				goto('/media')

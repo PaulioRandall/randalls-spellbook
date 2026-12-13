@@ -10,13 +10,13 @@
 	let mediaList = $state([])
 
 	function deleteMedia(event) {
-		Go.Message('Project.DeleteMedia', this.EntityId) //
+		Go.Backend('Project.DeleteMedia', this.EntityId) //
 			.then(updateMediaList)
 			.catch(console.error)
 	}
 
 	function updateMediaList() {
-		Go.Message('Project.ListMedia') //
+		Go.Backend('Project.ListMedia') //
 			.then((result) => (mediaList = result))
 			.catch(console.error)
 	}
@@ -24,7 +24,7 @@
 	function openMedia() {
 		const media = this
 
-		Go.Message('Project.SetCurrentMedia', media.EntityId)
+		Go.Backend('Project.SetCurrentMedia', media.EntityId)
 			.then(() => {
 				enableTab('media', true)
 				gotoTab('media')
