@@ -5,6 +5,10 @@
 
 	let mediaList = $state([])
 
+	onMount(() => {
+		Go.Event('test', 'Lisa needs braces!')
+	})
+
 	function deleteMedia(event) {
 		Go.Message('Project.DeleteMedia', this.EntityId) //
 			.then(updateMediaList)

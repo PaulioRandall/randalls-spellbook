@@ -4,6 +4,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"sync"
 
 	engine "github.com/PaulioRandall/go-webview"
 	_ "github.com/PaulioRandall/go-webview/embedded"
@@ -40,12 +41,15 @@ type App struct {
 	state State
 	done  chan bool
 
+	jsFuncRequestMap map[string]*jsFuncRequest
+
 	errorQueue *queue.ProcessQueue[error]
 
 	messageHandlers map[string]any
 
 	eventListeners map[listenerKey]listenerValue
 	eventQueue     *queue.ProcessQueue[eventEntry]
+	eventJsLock    sync.WaitGroup
 
 	serverHandlers map[string]http.Handler
 	serverListener net.Listener
@@ -53,7 +57,8 @@ type App struct {
 	server         *http.Server
 	serverDone     chan bool
 
-	webview engine.WebView
+	webviewLock sync.RWMutex
+	webview     engine.WebView
 }
 
 // New returns a new app.
@@ -154,6 +159,8 @@ func (a *App) WindowTitle(title string) {
 func (a *App) RuntimeStart() {
 	a.state = StateRunning
 
+	// TODO: webview lock
+
 	// Server 1st because webview setup depends on it.
 	e := a.setupServer()
 	if a.Error(e) {
@@ -165,6 +172,7 @@ func (a *App) RuntimeStart() {
 	a.setupWebview()
 
 	// Everything else last.
+	a.initJsFuncCaller()
 	a.setupMessageBus()
 	a.setupEventBus()
 
@@ -196,45 +204,6 @@ func (a *App) setupMessageBus() {
 	if !a.Error(e) {
 		a.webview.Init(`Go.Message = _GoMessage;`)
 	}
-}
-
-func (a *App) setupEventBus() {
-	e := a.webview.Bind("_GoEvent", a.Event)
-	if !a.Error(e) {
-		a.webview.Init(`Go.Event = _GoEvent;`)
-	}
-
-	a.webview.Init(`
-		Go._eventListeners = new Map();
-		Go._EventCall = function(json) {
-			const event = JSON.parse(json)
-
-			for (const [entry, rod] of Go._eventListeners) {
-				if (entry.eventType !== event.eventType) {
-					continue;
-				}
-
-				try {
-					entry.listener(event.args...);
-				} catch (e) {
-					console.log(e)
-				}
-
-				if (rod) {
-					Go._eventListeners.delete(entry);
-				}
-			}
-		};
-		Go.EventOn = function(eventType, listener) {
-			Go._eventListeners.set({ eventType, listener }, false)
-		};
-		Go.EventOnce = function(eventType, listener) {
-			Go._eventListeners.set({ eventType, listener }, true)
-		};
-		Go.EventOff = function(eventType, listener) {
-			Go._eventListeners.delete({ eventType, listener })
-		};
-	`)
 }
 
 func (a *App) runWebview() {

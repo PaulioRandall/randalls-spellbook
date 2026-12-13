@@ -10,6 +10,16 @@
 	let overlay = null
 
 	async function openTestProject() {
+		console.log(Go)
+
+		Go.EventOn('test', (msg) => {
+			console.log('1:', msg)
+		})
+
+		Go.EventOn('test', (msg) => {
+			console.log('2:', msg)
+		})
+
 		// Auto closes current project.
 		Go.Message('Project.Open', './testproject/data.sqlite')
 			.then(() => {

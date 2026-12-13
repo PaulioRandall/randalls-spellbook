@@ -160,11 +160,57 @@ func (a *App) processEvent(ev eventEntry) {
 		}
 	}
 
-	if a.webview != nil {
-		// TODO: Encode args into JSON and pass it to
-		// Go._EventCall.
-		//a.webview.Eval(`Go._EventCall()`)
+	a.callJsFunc[any](
+		"Go._callEventListeners",
+		ev.eventType,
+		ev.args,
+	)
+}
+
+func (a *App) setupEventBus() {
+	bind := func(name string, value any) {
+		e := a.webview.Bind(name, value)
+		a.Error(e)
 	}
+
+	bind("_GoEvent", a.Event)
+
+	a.webview.Init(`Go.Event = _GoEvent;`)
+	a.webview.Init(`Go._eventListeners = new Map();`)
+	a.webview.Init(`
+		Go._callEventListeners = function(eventType, args) {
+			for (const [entry, rod] of Go._eventListeners) {
+				if (entry.eventType !== eventType) {
+					continue;
+				}
+
+				try {
+					entry.listener(...args);
+				} catch (e) {
+					console.error(e);
+				}
+
+				if (rod) {
+					Go._eventListeners.delete(entry);
+				}
+			}
+		};
+	`)
+	a.webview.Init(`
+		Go.EventOn = function(eventType, listener) {
+			Go._eventListeners.set({ eventType, listener }, false);
+		};
+	`)
+	a.webview.Init(`
+		Go.EventOnce = function(eventType, listener) {
+			Go._eventListeners.set({ eventType, listener }, true);
+		};
+	`)
+	a.webview.Init(`
+		Go.EventOff = function(eventType, listener) {
+			Go._eventListeners.delete({ eventType, listener });
+		};
+	`)
 }
 
 func (a *App) callEventListener(
