@@ -19,4 +19,13 @@
 //   - Pointer values are preceeded with a single '*' for each level of indirection.
 //   - Pointers to nil are printed as '⁎' (low asterisk) instead of '*'.
 //   - Functions are currently printed as package fmt dictates.
+//
+// TODO
+//
+//   - Rewrite so extraction of structure and
+//     stringification are decoupled more. Two types of
+//     type: container types (array, pointer, chan, but not
+//     struct) and primitive types (everything else).
+//   - Represent multidimensional arrays.
+//   - Show generic types for objects.
 package sprints

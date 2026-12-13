@@ -9,24 +9,25 @@ func Example() {
 	// struct name is presented.
 	//
 	// Think about it, the result would be extremely hard
-	// to read given lots of embedding, nesting, or deep
-	// nesting. No, String or Print the object separately.
+	// to read given lots of embedding and deep nesting.
+	//
+	// No, stringify or print the object separately.
 	type Nested struct {
 		Meh string
 	}
 
 	type Types struct {
-		String       string
-		Int          int
-		Uint8        uint8
-		Float64      float64
-		Nested       Nested
-		ArrayOrSlice []string
-		Empty        []int64
-		Nil          []int64
-		Ptr          *bool
-		PtrPtr       **bool
-		unexported   string
+		String     string
+		Int        int
+		Uint8      uint8
+		Float64    float64
+		Nested     Nested
+		Slice      []string
+		Empty      []int64
+		Nil        []int64
+		Ptr        *bool
+		PtrPtr     **bool
+		unexported string
 	}
 
 	var nonPtr bool = true
@@ -43,7 +44,7 @@ func Example() {
 		Nested: Nested{
 			Meh: "Blah",
 		},
-		ArrayOrSlice: []string{
+		Slice: []string{
 			"One",
 			"Two",
 			"Three",
@@ -66,7 +67,7 @@ func Example() {
 	// 	Uint8: uint8(69),
 	// 	Float64: float64(69.69),
 	//	Nested: Nested{...},
-	//	ArrayOrSlice: [3]string{},
+	//	Slice: [3]string{},
 	//	Empty: [0]int64{},
 	//	Nil: []int64,
 	//	Ptr: *bool(true),
@@ -74,7 +75,7 @@ func Example() {
 	// }
 }
 
-func Example_options() {
+func Example_optionShowUnexported() {
 	type Types struct {
 		Name       string
 		Level      int
@@ -96,5 +97,27 @@ func Example_options() {
 	// 	Name: "Bob",
 	//	Level: int(69),
 	// 	unexported: <unexported>,
+	// }
+}
+
+func Example_optionHideValues() {
+	type Types struct {
+		Name  string
+		Level int
+	}
+
+	object := Types{
+		Name:  "Bob",
+		Level: 69,
+	}
+
+	Println(
+		object,
+		OptionHideValues,
+	)
+	// Output:
+	// Types {
+	// 	Name: string,
+	//	Level: int,
 	// }
 }

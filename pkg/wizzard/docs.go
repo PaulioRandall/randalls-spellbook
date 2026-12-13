@@ -7,14 +7,14 @@
 // it is, but it's intentional. Wizzard is an old English
 // rock band that are famous for the song "I Wish It Could
 // be Christmas Everyday". But this package is actually
-// named after the words on Rincewind's hat which was
-// created using sequins. Rincewind is a failed wizard of
-// the Discworld who lives in a never-ending series of
+// named after the words, written in sequins, on
+// Rincewind's hat. Rincewind is a failed wizard of
+// the Discworld living in a never-ending series of
 // interesting times. They say that if you've never read a
 // Discworld novel you're not really real, but since very
 // few people are really real, 'they' included, I wouldn't
 // worry about it. But I do recommend reading the entire
-// Discworld series.
+// series.
 //
 // # Models
 //
@@ -35,7 +35,7 @@
 // The SQL functions that operate on the database (e.g.
 // [Create], [Insert], [Select], etc) are intentionally
 // standalone functions with no receiver. This allows them
-// to be copied and modified easily. There's also functions
+// to be copied and modified easily. There's also
 // utility functions for scanning rows into the model's
 // type (i.e. [ScanRows] and [ScanFirstRow]).
 package wizzard

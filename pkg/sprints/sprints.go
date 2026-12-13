@@ -9,16 +9,13 @@ const (
 	// won't show their values.
 	OptionShowUnexported = "OptionShowUnexported"
 
-	// OptionHideTypes hides the field type names so only
-	// the values are shown.
-	OptionHideTypes = "OptionHideTypes"
-
 	// OptionHideValues hides the field values so only
 	// the types are shown.
 	OptionHideValues = "OptionHideValues"
 )
 
-// Print stringifies the object and prints it to terminal.
+// Print stringifies the object and prints it to standard
+// output.
 func Print(object any, options ...string) {
 	s := stringifyObject(
 		object,
@@ -28,7 +25,7 @@ func Print(object any, options ...string) {
 }
 
 // Println stringifies the object and prints it to
-// terminal followed by a linefeed.
+// standard output followed by a linefeed.
 func Println(object any, options ...string) {
 	s := stringifyObject(
 		object,

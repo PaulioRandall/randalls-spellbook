@@ -1,5 +1,5 @@
 // Package stormy is a minimalistic ORM based SQLite
-// database API.
+// database API built on top of Wizzard.
 //
 // Instead of writing or building query statements, user
 // programmers pass objects to manage table structure and
@@ -22,10 +22,11 @@
 // constructed from a Go type which is then used for
 // database operations. A single Go type may be used for
 // multiple tables using the functions ending in 'As', e.g.
-// CreateAs. A model may be partial. Partial models don't
-// map field-to-column perfectly with some exported struct
-// fields that don't appear in the table, and table columns
-// that don't appear as fields in the struct.
+// [Stormy.CreateAs]. A model may be partial. Partial
+// models don't map field-to-column perfectly with some
+// exported struct fields that don't appear in the table,
+// and table columns that don't appear as fields in the
+// struct.
 //
 // # Open Modes
 //
