@@ -65,7 +65,7 @@ Err:
 	return zero, false, ErrForType.
 		Fmt(model.GoName).
 		Wrap(e).
-		WrapIn(ErrForTable).
+		Causes(ErrForTable).
 		Fmt(table)
 }
 
@@ -123,7 +123,7 @@ func filterAndCheckColumns(
 		if prop.SqlType != col.Type {
 			return nil, ErrForField.
 				Fmt(prop.SqlName).
-				WrapIn(ErrTypeMismatch).
+				Causes(ErrTypeMismatch).
 				Fmt(prop.SqlType, col.Type)
 		}
 

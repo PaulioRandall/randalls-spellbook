@@ -122,7 +122,7 @@ Err:
 	return Model{}, ErrForType.
 		Fmt(objectType.Name()).
 		Wrap(e).
-		WrapIn(ErrForTable).
+		Causes(ErrForTable).
 		Fmt(table)
 }
 

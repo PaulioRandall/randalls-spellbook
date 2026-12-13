@@ -94,7 +94,7 @@ func (st *Stormy) open() error {
 	if e != nil {
 		return sin.Err("Unable to open SQLite database").
 			Wrap(e).
-			WrapIn(ErrForDatabase).
+			Causes(ErrForDatabase).
 			Fmt(st.path)
 	}
 
@@ -120,7 +120,7 @@ func (st *Stormy) close() error {
 
 	return sin.Err("Unable to close SQLite database").
 		Wrap(e).
-		WrapIn(ErrForDatabase).
+		Causes(ErrForDatabase).
 		Fmt(st.path)
 }
 
@@ -158,7 +158,7 @@ func (st *Stormy) mapModelAs(
 
 func (st *Stormy) errNotOpen() error {
 	return ErrNotOpen.
-		WrapIn(ErrForDatabase).
+		Causes(ErrForDatabase).
 		Fmt(st.path)
 }
 
@@ -169,7 +169,7 @@ func (st *Stormy) errForTable(
 	return ErrForTable.
 		Fmt(table).
 		Wrap(cause).
-		WrapIn(ErrForDatabase).
+		Causes(ErrForDatabase).
 		Fmt(st.path)
 }
 
@@ -184,7 +184,7 @@ func (st *Stormy) errForType(
 	return ErrForType.
 		Fmt(object).
 		Wrap(cause).
-		WrapIn(ErrForDatabase).
+		Causes(ErrForDatabase).
 		Fmt(st.path)
 }
 
@@ -195,9 +195,9 @@ func (st *Stormy) errForModel(
 	return ErrForType.
 		Fmt(model.GoName).
 		Wrap(cause).
-		WrapIn(ErrForTable).
+		Causes(ErrForTable).
 		Fmt(model.SqlName).
-		WrapIn(ErrForDatabase).
+		Causes(ErrForDatabase).
 		Fmt(st.path)
 }
 

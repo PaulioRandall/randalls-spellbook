@@ -64,10 +64,10 @@ func Hijack(e error) Curse {
 	return cu
 }
 
-// WrapIn wraps the curse in the passed symptom curse or
+// Causes wraps the curse in the passed symptom curse or
 // template curse, replacing any existing cause, then
 // returns the symptom.
-func (cu Curse) WrapIn[T Curse | TemplateCurse](symptom T) T {
+func (cu Curse) Causes[T Curse | TemplateCurse](symptom T) T {
 	if tc, ok := any(symptom).(TemplateCurse); ok {
 		tc.curse.Cause = cu
 		return any(tc).(T)

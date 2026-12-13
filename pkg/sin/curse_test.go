@@ -8,7 +8,7 @@ import (
 
 func Test_Curse_WrapIn_1(t *testing.T) {
 	// GIVEN a Curse symptom
-	// WHEN  calling Curse.WrapIn
+	// WHEN  calling Curse.Causes
 	// THEN  cause is wrapped by the Curse symptom
 	// AND   that symptom is returned
 
@@ -20,7 +20,7 @@ func Test_Curse_WrapIn_1(t *testing.T) {
 		Message: "Cause",
 	}
 
-	act := cause.WrapIn(symptom)
+	act := cause.Causes(symptom)
 
 	exp := Curse{
 		Message: "Symptom",
@@ -32,7 +32,7 @@ func Test_Curse_WrapIn_1(t *testing.T) {
 
 func Test_Curse_WrapIn_2(t *testing.T) {
 	// GIVEN a TemplateCurse symptom
-	// WHEN  calling Curse.WrapIn
+	// WHEN  calling Curse.Causes
 	// THEN  cause is wrapped by the TemplateCurse symptom
 	// AND   that symptom is returned
 
@@ -46,7 +46,7 @@ func Test_Curse_WrapIn_2(t *testing.T) {
 		Message: "Cause",
 	}
 
-	act := cause.WrapIn(symptom)
+	act := cause.Causes(symptom)
 
 	exp := TemplateCurse{
 		curse: Curse{

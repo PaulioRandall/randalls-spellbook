@@ -8,9 +8,9 @@ import (
 	"sync"
 
 	"github.com/google/uuid"
-)
 
-// TODO: Need to sync map
+	"github.com/PaulioRandall/randalls-spellbook/pkg/mutexmap"
+)
 
 type jsFuncRequest struct {
 	waiter sync.WaitGroup
@@ -61,7 +61,7 @@ func (req *jsFuncRequest) getResult[T any]() (T, error) {
 }
 
 func (a *App) initJsFuncCaller() {
-	a.jsFuncRequestMap = map[string]*jsFuncRequest{}
+	a.jsFuncRequestMap = mutexmap.New[string, *jsFuncRequest]()
 	a.webview.Bind("_GoJsFuncCalled", a.jsFuncCalled)
 }
 
@@ -78,9 +78,8 @@ func (a *App) callJsFunc[T any](jsFunc string, args ...any) (T, error) {
 	}
 
 	waiterId := uuid.New().String()
-	// TODO: Needs sync
 	req := &jsFuncRequest{}
-	a.jsFuncRequestMap[waiterId] = req
+	a.jsFuncRequestMap.Put(waiterId, req)
 
 	jsonArgs, e := jsonifyArgs(args)
 	if e != nil {
@@ -117,7 +116,7 @@ func (a *App) callJsFunc[T any](jsFunc string, args ...any) (T, error) {
 	req.waiter.Wait()
 
 	// No longer need.
-	delete(a.jsFuncRequestMap, waiterId)
+	a.jsFuncRequestMap.Delete(waiterId)
 
 	return req.getResult[T]()
 }
@@ -134,7 +133,7 @@ func jsonifyArgs(args []any) (string, error) {
 }
 
 func (a *App) jsFuncCalled(waiterId string, result any, err any) {
-	if req, ok := a.jsFuncRequestMap[waiterId]; ok {
+	if req, ok := a.jsFuncRequestMap.Get(waiterId); ok {
 		req.result = result
 		req.err = err
 		req.waiter.Done()

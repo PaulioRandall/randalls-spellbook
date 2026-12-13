@@ -13,7 +13,7 @@ func Example() {
 	err := ErrForPlayer.
 		Fmt("Bob").
 		Wrap(ErrNotFound).
-		WrapIn(ErrForTable).
+		Causes(ErrForTable).
 		Fmt("Players")
 
 	fmt.Println(StackString(err))
@@ -64,11 +64,11 @@ func ExampleCurse_Is() {
 	// derived is template: true
 }
 
-func ExampleCurse_WrapIn() {
+func ExampleCurse_Causes() {
 	cause := Err("The cause")
 	symptom := Err("The symptom")
 
-	causeWrappedInSymptom := cause.WrapIn(symptom)
+	causeWrappedInSymptom := cause.Causes(symptom)
 
 	stack := StackString(causeWrappedInSymptom)
 	fmt.Println(stack)
@@ -77,13 +77,13 @@ func ExampleCurse_WrapIn() {
 	//	⤷ The cause
 }
 
-func ExampleCurse_WrapIn_template() {
+func ExampleCurse_Causes_template() {
 	ErrTable := Template("In table '%s'")
 	ErrDatabase := Template("In database '%s'")
 
 	colError := Err("Bad column").
-		WrapIn(ErrTable).Fmt("characters").
-		WrapIn(ErrDatabase).Fmt("players")
+		Causes(ErrTable).Fmt("characters").
+		Causes(ErrDatabase).Fmt("players")
 
 	fmt.Println(colError.ReverseStackString())
 	// Output:
@@ -108,7 +108,7 @@ func ExampleStackString() {
 	err1 := Err("Root cause")
 	err2 := Err("Cause")
 	err3 := Err("Top level")
-	cu := err1.WrapIn(err2).WrapIn(err3)
+	cu := err1.Causes(err2).Causes(err3)
 
 	errStack := StackString(cu)
 	fmt.Println(errStack)
@@ -128,7 +128,7 @@ func ExampleStackError() {
 	err1 := Err("Root cause")
 	err2 := Err("Cause")
 	err3 := Err("Top level")
-	cu := err1.WrapIn(err2).WrapIn(err3)
+	cu := err1.Causes(err2).Causes(err3)
 
 	st := Stack(cu)
 

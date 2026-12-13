@@ -9,6 +9,7 @@ import (
 	engine "github.com/PaulioRandall/go-webview"
 	_ "github.com/PaulioRandall/go-webview/embedded"
 
+	"github.com/PaulioRandall/randalls-spellbook/pkg/mutexmap"
 	"github.com/PaulioRandall/randalls-spellbook/pkg/queue"
 )
 
@@ -41,7 +42,7 @@ type App struct {
 	state State
 	done  chan bool
 
-	jsFuncRequestMap map[string]*jsFuncRequest
+	jsFuncRequestMap *mutexmap.MutexMap[string, *jsFuncRequest]
 
 	errorQueue *queue.ProcessQueue[error]
 
