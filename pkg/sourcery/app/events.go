@@ -160,7 +160,7 @@ func (a *App) processEvent(ev eventEntry) {
 		}
 	}
 
-	a.Frontend[any](
+	a.callJsFunc[any](
 		"Go._callEventListeners",
 		ev.eventType,
 		ev.args,

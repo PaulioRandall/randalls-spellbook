@@ -42,11 +42,10 @@ type App struct {
 	state State
 	done  chan bool
 
-	frontendRequestMap *mutexmap.MutexMap[string, *frontendRequest]
-
 	errorQueue *queue.ProcessQueue[error]
 
-	backendHandlers map[string]any
+	backendHandlers    map[string]any
+	frontendRequestMap *mutexmap.MutexMap[string, *frontendRequest]
 
 	eventListeners map[listenerKey]listenerValue
 	eventQueue     *queue.ProcessQueue[eventEntry]
@@ -179,7 +178,7 @@ func (a *App) RuntimeStart() {
 	a.setupWebview()
 
 	// Everything else last.
-	a.setupJsFuncCaller()
+	a.setupFrontend()
 	a.setupBackend()
 	a.setupEventBus()
 

@@ -60,13 +60,7 @@ func (req *frontendRequest) getResult[T any]() (T, error) {
 	return result, err
 }
 
-// TODO: Change this system so the frontend registers
-// handlers on the frontend side. Then this function
-// invokes those handlers.
-//
-// Frontend synchronously calls a frontend function. The
-// function must be globally accessible.
-func (a *App) Frontend[T any](jsFunc string, args ...any) (T, error) {
+func (a *App) callJsFunc[T any](jsFunc string, args ...any) (T, error) {
 	a.webviewLock.RLock()
 	defer a.webviewLock.RUnlock()
 
@@ -147,7 +141,59 @@ func (a *App) frontendCalled(waiterId string, result any, err any) {
 	}
 }
 
-func (a *App) setupJsFuncCaller() {
+// Frontend sends a synchronous message to the addressed
+// frontend handler and returns its response.
+func (a *App) Frontend[T any](address string, args ...any) (T, error) {
+	return a.callJsFunc[T](
+		"Go._callFrontendHandlers",
+		address,
+		args,
+	)
+}
+
+func (a *App) setupFrontend() {
 	a.frontendRequestMap = mutexmap.New[string, *frontendRequest]()
-	a.webview.Bind("_GoJsFuncCalled", a.frontendCalled)
+
+	e := a.webview.Bind("_GoJsFuncCalled", a.frontendCalled)
+	a.Error(e)
+
+	a.webview.Init(`Go._frontendHandlers = new Map();`)
+
+	a.webview.Init(`
+		Go.FrontendOn = function(address, handler) {
+			if (typeof handler !== "function") {
+				throw new Error("Frontend handler must be a function: " + address);
+			}
+
+			if (Go._frontendHandlers.has(address)) {
+				throw new Error("Frontend handler already exists for address: " + address);
+			}
+
+			Go._frontendHandlers.set(address, handler);
+		}
+	`)
+
+	a.webview.Init(`
+		Go.FrontendOff = function(address, handler) {
+			Go._frontendHandlers.delete(address);
+		}
+	`)
+
+	a.webview.Init(`
+		Go.Frontend = function(address, ...args) {
+			return Go._callFrontendHandlers(address, args);
+		}
+	`)
+
+	a.webview.Init(`
+		Go._callFrontendHandlers = function(address, args) {
+			const handler = Go._frontendHandlers.get(address);
+
+			if (!handler) {
+				throw new Error("No frontend handler at address: " + address);
+			}
+
+			return handler(...args);
+		}
+	`)
 }
