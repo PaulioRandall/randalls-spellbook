@@ -13,15 +13,21 @@
 		console.log(Go)
 
 		Go.EventOn('test', (msg) => {
-			console.log('1:', msg)
+			console.log('Event:', msg)
 		})
 
 		Go.EventOn('test', (msg) => {
-			console.log('2:', msg)
+			console.log('Event:', msg)
 		})
 
+		AppHandle('test', (msg) => {
+			console.log('Message:', msg)
+		})
+
+		AppFrontendCall('test', 'Blah')
+
 		// Auto closes current project.
-		Go.Backend('Project.Open', './testproject/data.sqlite')
+		AppBackendCall('Project.Open', './testproject/data.sqlite')
 			.then(() => {
 				overlay.hide()
 				goto('/media')

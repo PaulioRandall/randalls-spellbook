@@ -67,22 +67,22 @@ func AppErrorProcessor(processor func(error)) {
 
 // --- Backend ---
 
-func AppBackend[T any](address string, args ...any) (T, error) {
-	return globalApp.Backend[T](address, args...)
+func AppBackendCall[T any](address string, args ...any) (T, error) {
+	return globalApp.BackendCall[T](address, args...)
 }
 
-func AppBackendOn(address string, handler any) {
-	globalApp.BackendOn(address, handler)
+func AppBackendHandle(address string, handler any) {
+	globalApp.BackendHandle(address, handler)
 }
 
-func AppBackendOff(address string) {
-	globalApp.BackendOff(address)
+func AppBackendUnhandle(address string) {
+	globalApp.BackendUnhandle(address)
 }
 
 // --- Frontend ---
 
-func AppFrontend[T any](funcName string, args ...any) (T, error) {
-	return globalApp.Frontend[T](funcName, args...)
+func AppFrontendCall[T any](funcName string, args ...any) (T, error) {
+	return globalApp.FrontendCall[T](funcName, args...)
 }
 
 // --- Events ---

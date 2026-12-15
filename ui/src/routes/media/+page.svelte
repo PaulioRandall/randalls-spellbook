@@ -10,13 +10,13 @@
 	})
 
 	function deleteMedia(event) {
-		Go.Backend('Project.DeleteMedia', this.EntityId) //
+		AppBackendCall('Project.DeleteMedia', this.EntityId) //
 			.then(updateMediaList)
 			.catch(console.error)
 	}
 
 	function updateMediaList() {
-		Go.Backend('Project.ListMedia') //
+		AppBackendCall('Project.ListMedia') //
 			.then((result) => (mediaList = result))
 			.catch(console.error)
 	}

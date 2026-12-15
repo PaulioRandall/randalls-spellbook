@@ -6,9 +6,19 @@ import (
 	"log"
 )
 
-// Backend sends a synchronous message to the addressed
-// backend handler and returns its response.
-func (a *App) Backend[T any](address string, args ...any) (v T, e error) {
+// FrontendCall sends a synchronous message to the
+// addressed frontend handler and returns its response.
+func (a *App) FrontendCall[T any](address string, args ...any) (T, error) {
+	return a.callJsFunc[T](
+		"_AppCallHandler",
+		address,
+		args,
+	)
+}
+
+// BackendCall sends a synchronous message to the
+// addressed backend handler and returns its response.
+func (a *App) BackendCall[T any](address string, args ...any) (v T, e error) {
 	if a.debug {
 		log.Printf("[Sourcery:backend] '%s'\n", address)
 	}
@@ -43,9 +53,9 @@ func (a *App) Backend[T any](address string, args ...any) (v T, e error) {
 	return
 }
 
-// BackendOn registers a backend handler to an
+// BackendHandle registers a backend handler to an
 // address. Panic ensues if the address is already taken.
-func (a *App) BackendOn(address string, handler any) {
+func (a *App) BackendHandle(address string, handler any) {
 	if e := validateFunction(handler); e != nil {
 		panic(e)
 	}
@@ -57,16 +67,15 @@ func (a *App) BackendOn(address string, handler any) {
 	a.backendHandlers[address] = handler
 }
 
-// BackendOff removes the messsage handler for the
+// BackendUnhandle removes the messsage handler for the
 // specified address.
-func (a *App) BackendOff(address string) {
+func (a *App) BackendUnhandle(address string) {
 	delete(a.backendHandlers, address)
 }
 
 func (a *App) setupBackend() {
-	e := a.webview.Bind("_GoBackend", func(address string, args ...any) (any, error) {
-		return a.Backend[any](address, args...)
+	e := a.webview.Bind("AppBackendCall", func(address string, args ...any) (any, error) {
+		return a.BackendCall[any](address, args...)
 	})
 	a.Error(e)
-	a.webview.Init(`Go.Backend = _GoBackend;`)
 }

@@ -15,7 +15,7 @@ func Example() {
 			defer AppRuntimeStop()
 
 			// Synchronously call the 'concat' message handler.
-			s, e := AppBackend[string]("concat", "Bob", 64)
+			s, e := AppBackendCall[string]("concat", "Bob", 64)
 			if e != nil {
 				fmt.Println(s)
 			}
@@ -23,7 +23,7 @@ func Example() {
 	})
 
 	// Synchronously respond to 'concat' messages.
-	AppBackendOn("concat", func(name string, age int) string {
+	AppBackendHandle("concat", func(name string, age int) string {
 		return fmt.Sprintf("%s (%d)", name, age)
 	})
 

@@ -33,7 +33,7 @@
 			return
 		}
 
-		Go.Backend('Project.Open', path)
+		AppBackendCall('Project.Open', path)
 			.then(() => enableTab('mediaList', true))
 			.then(() => gotoTab('mediaList'))
 			.catch(console.error)

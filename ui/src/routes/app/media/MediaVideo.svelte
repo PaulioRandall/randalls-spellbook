@@ -20,7 +20,7 @@
 	let media = $state(null)
 
 	onMount(() => {
-		Go.Backend('Project.GetCurrentMedia') //
+		AppBackendCall('Project.GetCurrentMedia') //
 			.then((result) => (media = result))
 			.catch(console.error)
 	})

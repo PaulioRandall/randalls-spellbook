@@ -39,8 +39,8 @@
 // The backend system provides synchronous one-to-one
 // function-based client-server communication.
 //
-//   - [AppBackendOn]
-//   - [AppBackendOff]
+//   - [AppBackendHandle]
+//   - [AppBackendUnhandle]
 //   - [AppBackend]
 //
 // # Frontend

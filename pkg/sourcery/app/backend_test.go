@@ -11,36 +11,36 @@ func emptyHandler() (any, error) {
 	return nil, nil
 }
 
-func Test_BackendOn_1(t *testing.T) {
+func Test_BackendHandle_1(t *testing.T) {
 	// Registers backend handler.
 
 	a := New()
 
-	a.BackendOn("abc", emptyHandler)
+	a.BackendHandle("abc", emptyHandler)
 
 	require.Equal(t, 1, len(a.backendHandlers))
 	_, found := a.backendHandlers["abc"]
 	require.Equal(t, true, found)
 }
 
-func Test_BackendOn_2(t *testing.T) {
+func Test_BackendHandle_2(t *testing.T) {
 	// Panics when address used more than once.
 
 	a := New()
 
-	a.BackendOn("abc", emptyHandler)
+	a.BackendHandle("abc", emptyHandler)
 	require.Panics(t, func() {
-		a.BackendOn("abc", emptyHandler)
+		a.BackendHandle("abc", emptyHandler)
 	})
 }
 
-func Test_BackendOff_1(t *testing.T) {
+func Test_BackendUnhandle_1(t *testing.T) {
 	// Unregisters backend handler.
 
 	a := New()
 
 	a.backendHandlers["abc"] = emptyHandler
-	a.BackendOff("abc")
+	a.BackendUnhandle("abc")
 	require.Equal(t, 0, len(a.backendHandlers))
 }
 
@@ -49,12 +49,12 @@ func Test_Backend_1(t *testing.T) {
 
 	a := New()
 
-	a.BackendOn("abc", func(v string) string {
+	a.BackendHandle("abc", func(v string) string {
 		return v
 	})
 
 	arg0 := "Hello Joe. Lisa needs braces."
-	result, e := a.Backend[string]("abc", arg0)
+	result, e := a.BackendCall[string]("abc", arg0)
 
 	require.NoError(t, e)
 	require.Equal(t, arg0, result)
