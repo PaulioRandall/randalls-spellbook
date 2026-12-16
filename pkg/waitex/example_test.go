@@ -14,9 +14,16 @@ func Example() {
 		w.Met("finished")
 	}()
 
+	w.Add("side-hustle")
+	go func() {
+		// Do quick thing.
+
+		w.Met("side-hustle")
+	}()
+
 	w.WaitForEach("starting", "started")
 
 	// Some process, e.g. WebView.
 
-	w.WaitFor("finished")
+	w.WaitForAll()
 }
