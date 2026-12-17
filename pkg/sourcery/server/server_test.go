@@ -17,7 +17,7 @@ func Test_1(t *testing.T) {
 		require.NoError(t, e)
 	}()
 
-	WaitForStart()
+	WaitForStarted()
 
 	_, e := http.Get("http://" + Host())
 	require.NoError(t, e)

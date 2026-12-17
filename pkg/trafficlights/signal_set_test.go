@@ -58,15 +58,14 @@ func Test_SignalSet_2(t *testing.T) {
 func Test_SignalSet_3(t *testing.T) {
 	// AnyGreens and AnyReds.
 
-	names := []string{"A", "B", "C", "D"}
+	ss := NewSignalSet("A", "B", "C", "D")
 	greens := []string{"A", "C"}
 	reds := []string{"B", "D"}
 
-	ss := NewSignalSet(names...)
 	ss.SetGreen(greens...)
 
-	require.Equal(t, true, ss.AnyGreens(names...))
-	require.Equal(t, true, ss.AnyReds(names...))
+	require.Equal(t, true, ss.AnyGreens())
+	require.Equal(t, true, ss.AnyReds())
 
 	require.Equal(t, false, ss.AnyGreens(reds...))
 	require.Equal(t, false, ss.AnyReds(greens...))
@@ -75,15 +74,14 @@ func Test_SignalSet_3(t *testing.T) {
 func Test_SignalSet_4(t *testing.T) {
 	// NameGreens and NameReds.
 
-	names := []string{"A", "B", "C", "D"}
+	ss := NewSignalSet("A", "B", "C", "D")
 	greens := []string{"A", "C"}
 	reds := []string{"B", "D"}
 
-	ss := NewSignalSet(names...)
 	ss.SetGreen(greens...)
 
-	require.Equal(t, greens, ss.NameGreens(names...))
-	require.Equal(t, reds, ss.NameReds(names...))
+	require.Equal(t, greens, ss.NameGreens())
+	require.Equal(t, reds, ss.NameReds())
 
 	require.Equal(t, []string(nil), ss.NameGreens(reds...))
 	require.Equal(t, []string(nil), ss.NameReds(greens...))
@@ -92,8 +90,7 @@ func Test_SignalSet_4(t *testing.T) {
 func Test_SignalSet_5(t *testing.T) {
 	// Names and NamesSorted.
 
-	names := []string{"C", "A", "D", "B"}
-	ss := NewSignalSet(names...)
+	ss := NewSignalSet("C", "A", "D", "B")
 
 	require.Contains(t, ss.Names(), "A")
 	require.Contains(t, ss.Names(), "B")

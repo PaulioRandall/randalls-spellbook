@@ -85,7 +85,7 @@ func ExampleSignalSet() {
 	// Some process, e.g. run WebView.
 
 	// Wait for every signal to become green at least once.
-	ss.WaitForGreen(ss.Names()...)
+	ss.WaitForGreen()
 }
 
 func ExampleSignalSet_addAndDrop() {
@@ -141,12 +141,11 @@ func ExampleSignalSet_WaitForGreen() {
 	// if a new signal head is created or one gets reset to
 	// red then the loop iterates. This loop will likely
 	// iterate 3 times (a race condition is possible but
-	// unlikely).
+	// very unlikely).
 	//
 	// If we didn't have the loop then conditions A and D
 	// would likely never have been green at least once by
 	// the end of the example.
-	for ss.AnyReds() {
-		ss.WaitForGreen(ss.Names()...)
+	for ss.WaitForGreen() {
 	}
 }

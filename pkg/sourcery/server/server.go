@@ -4,23 +4,30 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/PaulioRandall/randalls-spellbook/pkg/trafficlights"
 )
 
 var (
-	signals = trafficlights.NewSignalSet("started", "finished")
-	mux     = http.NewServeMux()
-	host    = ""
-	server  *http.Server
+	mutex   sync.Mutex
+	signals = trafficlights.NewSignalSet(
+		"host",
+		"started",
+		"shutdown",
+	)
+
+	mux    = http.NewServeMux()
+	host   = ""
+	server *http.Server
 )
 
 func Reset() {
 	Shutdown()
-	signals.WaitForGreen("finished")
 
-	signals.SetRed("started", "finished")
+	signals.WaitForGreen("shutdown")
+	signals.SetRed()
 	mux = http.NewServeMux()
 }
 
@@ -41,7 +48,7 @@ func Run() error {
 		host = ""
 		server = nil
 
-		signals.SetGreen("started", "finished")
+		signals.SetGreen()
 	}()
 
 	// Create listener on a random loopback port.
@@ -51,6 +58,7 @@ func Run() error {
 	}
 
 	host = listener.Addr().(*net.TCPAddr).String()
+	signals.SetGreen("host")
 
 	server = &http.Server{
 		// TODO: Needs tuning. No idea what is suitable!
@@ -70,12 +78,16 @@ func Run() error {
 	return e
 }
 
-func WaitForStart() {
+func WaitForHost() {
+	signals.WaitForGreen("host")
+}
+
+func WaitForStarted() {
 	signals.WaitForGreen("started")
 }
 
 func WaitForShutdown() {
-	signals.WaitForGreen("finished")
+	signals.WaitForGreen("shutdown")
 }
 
 func Shutdown() error {

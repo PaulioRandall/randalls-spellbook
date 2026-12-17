@@ -55,12 +55,13 @@ func (ss *SignalSet) Create(names ...string) {
 
 // CreateOrSetRed creates the named signal heads,
 // initialised as red. If a signal head already exists, it
-// will be set as red.
+// will be set as red. If no names are passed then the
+// entire signal set is set red.
 func (ss *SignalSet) CreateOrSetRed(names ...string) {
 	ss.mutex.Lock()
 	defer ss.mutex.Unlock()
 
-	for _, name := range names {
+	for _, name := range ss.getNamesIfEmpty(names) {
 		if sh, ok := ss.heads[name]; ok {
 			sh.SetRed()
 		} else {
@@ -79,12 +80,13 @@ func (ss *SignalSet) Get(name string) *SignalHead {
 }
 
 // Delete removes the named signal heads. Each signal head
-// will be set as green during removal.
+// will be set as green during removal. If no names are
+// passed then the entire signal set is cleared.
 func (ss *SignalSet) Delete(names ...string) {
 	ss.mutex.Lock()
 	defer ss.mutex.Unlock()
 
-	for _, name := range names {
+	for _, name := range ss.getNamesIfEmpty(names) {
 		if sh, ok := ss.heads[name]; ok {
 			delete(ss.heads, name)
 			sh.SetGreen()
@@ -92,36 +94,28 @@ func (ss *SignalSet) Delete(names ...string) {
 	}
 }
 
-func (ss *SignalSet) setAll(wantGreen bool, names ...string) {
-	ss.mutex.Lock()
-	defer ss.mutex.Unlock()
-
-	for _, name := range names {
-		if sh, ok := ss.heads[name]; ok {
-			sh.Set(wantGreen)
-		}
-	}
-}
-
 // SetGreen sets the named signal heads to green. Unknown
-// names will be ignored.
+// names will be ignored. If no names are passed then the
+// entire signal set is set to green.
 func (ss *SignalSet) SetGreen(names ...string) {
 	ss.setAll(true, names...)
 }
 
 // SetRed sets the named signal heads to red. Unknown names
-// will be ignored.
+// will be ignored. If no names are passed then the entire
+// signal set is set to red.
 func (ss *SignalSet) SetRed(names ...string) {
 	ss.setAll(false, names...)
 }
 
 // AnyGreens returns true if any of the named signal heads
-// are green. Unknown conditions are ignored.
+// are green. Unknown conditions are ignored. If no names
+// are passed then the entire signal set is evaluated.
 func (ss *SignalSet) AnyGreens(names ...string) bool {
 	ss.mutex.Lock()
 	defer ss.mutex.Unlock()
 
-	for _, name := range names {
+	for _, name := range ss.getNamesIfEmpty(names) {
 		if ss.heads[name].IsGreen() {
 			return true
 		}
@@ -131,12 +125,13 @@ func (ss *SignalSet) AnyGreens(names ...string) bool {
 }
 
 // AnyReds returns true if any of the named signal heads
-// are red. Unknown signal heads are ignored.
+// are red. Unknown signal heads are ignored. If no names
+// are passed then the entire signal set is evaluated.
 func (ss *SignalSet) AnyReds(names ...string) bool {
 	ss.mutex.Lock()
 	defer ss.mutex.Unlock()
 
-	for _, name := range names {
+	for _, name := range ss.getNamesIfEmpty(names) {
 		if ss.heads[name].IsRed() {
 			return true
 		}
@@ -151,21 +146,17 @@ func (ss *SignalSet) Names() []string {
 	ss.mutex.Lock()
 	defer ss.mutex.Unlock()
 
-	result := make([]string, len(ss.heads))
-
-	i := 0
-	for name := range ss.heads {
-		result[i] = name
-		i++
-	}
-
-	return result
+	return ss.getNames()
 }
 
-// NamesSorted returns an ordered list of all signal head
-// names, as defined by sort.Strings.
-func (ss *SignalSet) NamesSorted() []string {
-	names := ss.Names()
+// NamesSorted returns an ordered list of names, as defined
+// by sort.Strings. If no names are passed then
+// [SignalSet.Names] is used. Always assign the result!
+func (ss *SignalSet) NamesSorted(names ...string) []string {
+	ss.mutex.Lock()
+	defer ss.mutex.Unlock()
+
+	names = ss.getNamesIfEmpty(names)
 	sort.Strings(names)
 	return names
 }
@@ -173,14 +164,16 @@ func (ss *SignalSet) NamesSorted() []string {
 // NameGreens filters the passed names to include only
 // those with green signal heads or do not exist within the
 // signal set, i.e. passing the filtered names to
-// [SignalSet.WaitFor] will result in no waiting.
+// [SignalSet.WaitFor] will result in no waiting. If no
+// names are passed then the entire signal set is
+// evaluated.
 func (ss *SignalSet) NameGreens(names ...string) []string {
 	ss.mutex.Lock()
 	defer ss.mutex.Unlock()
 
 	var result []string
 
-	for _, name := range names {
+	for _, name := range ss.getNamesIfEmpty(names) {
 		if sh, ok := ss.heads[name]; !ok || sh.IsGreen() {
 			result = append(result, name)
 		}
@@ -191,14 +184,15 @@ func (ss *SignalSet) NameGreens(names ...string) []string {
 
 // NameReds filters the passed names to include only those
 // with red signal heads, i.e. will be waited on when
-// passed to [SignalSet.WaitFor].
+// passed to [SignalSet.WaitFor]. If no names are passed
+// then the entire signal set is evaluated.
 func (ss *SignalSet) NameReds(names ...string) []string {
 	ss.mutex.Lock()
 	defer ss.mutex.Unlock()
 
 	var result []string
 
-	for _, name := range names {
+	for _, name := range ss.getNamesIfEmpty(names) {
 		if sh, ok := ss.heads[name]; ok && sh.IsRed() {
 			result = append(result, name)
 		}
@@ -209,28 +203,65 @@ func (ss *SignalSet) NameReds(names ...string) []string {
 
 // WaitForGreen suspends execution until the named signal
 // heads have turned green. Unknown names are ignored.
+// Returns false only if all signals are green.
 //
 // Each signal head can be green at any point to count as
 // condition met, i.e. setting the signal head to red again
 // does not add it back to the list of signals being
 // waited on. Call the function in a loop that checks for
-// red signals to achieve a strictly green set.
-func (ss *SignalSet) WaitForGreen(names ...string) {
+// red signals to achieve a strictly green set. If no names
+// are passed then the entire signal set is waited on.
+func (ss *SignalSet) WaitForGreen(names ...string) bool {
 	var wg sync.WaitGroup
+	var anyReds bool
+
 	ss.mutex.Lock()
 
-	for _, name := range names {
+	for _, name := range ss.getNamesIfEmpty(names) {
 		sh, ok := ss.heads[name]
 
 		if !ok || sh.IsGreen() {
 			continue
 		}
 
+		anyReds = true
 		wg.Go(func() {
 			sh.WaitForGreen()
 		})
 	}
 
 	ss.mutex.Unlock()
+
 	wg.Wait()
+	return anyReds
+}
+
+func (ss *SignalSet) setAll(wantGreen bool, names ...string) {
+	ss.mutex.Lock()
+	defer ss.mutex.Unlock()
+
+	for _, name := range ss.getNamesIfEmpty(names) {
+		if sh, ok := ss.heads[name]; ok {
+			sh.Set(wantGreen)
+		}
+	}
+}
+
+func (ss *SignalSet) getNamesIfEmpty(names []string) []string {
+	if len(names) > 0 {
+		return names
+	}
+	return ss.getNames()
+}
+
+func (ss *SignalSet) getNames() []string {
+	result := make([]string, len(ss.heads))
+
+	i := 0
+	for name := range ss.heads {
+		result[i] = name
+		i++
+	}
+
+	return result
 }
