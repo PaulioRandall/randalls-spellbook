@@ -6,21 +6,21 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/PaulioRandall/randalls-spellbook/pkg/waitex"
+	"github.com/PaulioRandall/randalls-spellbook/pkg/trafficlights"
 )
 
 var (
-	gateKeeper = waitex.New("started", "finished")
-	mux        = http.NewServeMux()
-	host       = ""
-	server     *http.Server
+	signals = trafficlights.NewSignalSet("started", "finished")
+	mux     = http.NewServeMux()
+	host    = ""
+	server  *http.Server
 )
 
 func Reset() {
 	Shutdown()
-	gateKeeper.WaitFor("finished")
+	signals.WaitForGreen("finished")
 
-	gateKeeper.AddOrUnmet("started", "finished")
+	signals.SetRed("started", "finished")
 	mux = http.NewServeMux()
 }
 
@@ -41,7 +41,7 @@ func Run() error {
 		host = ""
 		server = nil
 
-		gateKeeper.Met("started", "finished")
+		signals.SetGreen("started", "finished")
 	}()
 
 	// Create listener on a random loopback port.
@@ -60,7 +60,7 @@ func Run() error {
 		MaxHeaderBytes:    16 << 10, // 16 KiB
 	}
 
-	gateKeeper.Met("started")
+	signals.SetGreen("started")
 
 	e = server.Serve(listener)
 	if errors.Is(e, http.ErrServerClosed) {
@@ -71,15 +71,15 @@ func Run() error {
 }
 
 func WaitForStart() {
-	gateKeeper.WaitFor("started")
+	signals.WaitForGreen("started")
 }
 
 func WaitForShutdown() {
-	gateKeeper.WaitFor("finished")
+	signals.WaitForGreen("finished")
 }
 
 func Shutdown() error {
-	gateKeeper.WaitFor("started")
+	signals.WaitForGreen("started")
 	if server != nil {
 		return server.Close()
 	}
