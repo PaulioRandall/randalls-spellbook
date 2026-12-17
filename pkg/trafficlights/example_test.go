@@ -6,24 +6,23 @@ import (
 )
 
 func ExampleSignalHead() {
-	process := NewSignalHead()
-	exit := NewSignalHead()
+	processed := NewSignalHead()
+	done := NewSignalHead()
 
 	go func() {
 		time.Sleep(10 * time.Millisecond)
-
-		process.SetGreen()
+		processed.SetGreen()
 	}()
 
 	go func() {
-		for process.IsRed() {
+		for processed.IsRed() {
 			time.Sleep(time.Millisecond)
 		}
 
-		exit.SetGreen()
+		done.SetGreen()
 	}()
 
-	exit.WaitForGreen()
+	done.WaitForGreen()
 }
 
 func ExampleSignalHead_usingChannels() {
@@ -33,30 +32,30 @@ func ExampleSignalHead_usingChannels() {
 	// a SignalSet, to clarify verbose code, or when you need
 	// to pass the signal and its flag around.
 
-	// process := NewSignalHead()
-	// exit := NewSignalHead()
-	processed := false
-	exit := make(chan bool)
+	// - processed := NewSignalHead()
+	// - done := NewSignalHead()
+	doneFlag := false
+	done := make(chan bool)
 
 	go func() {
 		time.Sleep(10 * time.Millisecond)
 
-		// process.SetGreen()
-		processed = true
+		// - processed.SetGreen()
+		doneFlag = true
 	}()
 
 	go func() {
-		// for process.IsRed() {
-		for !processed {
+		// - for processed.IsRed() {
+		for !doneFlag {
 			time.Sleep(time.Millisecond)
 		}
 
-		// exit.SetGreen()
-		close(exit)
+		// - done.SetGreen()
+		close(done)
 	}()
 
-	// exit.WaitForGreen()
-	<-exit
+	// - done.WaitForGreen()
+	<-done
 }
 
 func ExampleSignalSet() {

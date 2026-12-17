@@ -3,9 +3,10 @@
 // goroutines.
 //
 // A convenience sync tool that creates and manages many
-// signals at once. Avoids needing to create and pass
-// around a bunch of channels and wait groups. In some
-// cases, you may be able to replace Cond-Mutex pairs.
+// chan-bool pairs at once. Avoids needing to create and
+// pass around a bunch of channels, bool flags, or wait
+// groups. In some cases, you may be able to replace
+// Cond-Mutex pairs.
 //
 // This package does not provide resource locking or
 // mutually exclusive sync features, just signalling and
