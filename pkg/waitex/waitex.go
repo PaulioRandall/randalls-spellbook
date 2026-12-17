@@ -52,8 +52,8 @@ func New(names ...string) *Waitex {
 	return w
 }
 
-// Add creates the named conditions. Existing named
-// conditions are ignored.
+// Add creates the named conditions, initialised as unmet.
+// Existing named conditions are ignored.
 func (w *Waitex) Add(names ...string) {
 	w.mutex.Lock()
 	defer w.mutex.Unlock()
@@ -65,8 +65,9 @@ func (w *Waitex) Add(names ...string) {
 	}
 }
 
-// AddOrUnmet creates the named conditions. If a named
-// condition already exists, it will be set as unmet.
+// AddOrUnmet creates the named conditions, initialised as
+// unmet. If a named condition already exists, it will be
+// set as unmet.
 func (w *Waitex) AddOrUnmet(names ...string) {
 	w.mutex.Lock()
 	defer w.mutex.Unlock()
@@ -80,9 +81,7 @@ func (w *Waitex) AddOrUnmet(names ...string) {
 	}
 }
 
-// SetMet sets the named conditions as met or unmet.
-// Unknown names will be ignored.
-func (w *Waitex) SetMet(met bool, names ...string) {
+func (w *Waitex) setAllAs(met bool, names ...string) {
 	w.mutex.Lock()
 	defer w.mutex.Unlock()
 
@@ -96,18 +95,18 @@ func (w *Waitex) SetMet(met bool, names ...string) {
 // Met sets the named conditions as met. Unknown names
 // will be ignored.
 func (w *Waitex) Met(names ...string) {
-	w.SetMet(true, names...)
+	w.setAllAs(true, names...)
 }
 
 // Unmet sets all named conditions as unmet. Unknown names
 // will be ignored.
 func (w *Waitex) Unmet(names ...string) {
-	w.SetMet(false, names...)
+	w.setAllAs(false, names...)
 }
 
-// Drop removes the named conditions. A condition will be
-// set as met, and waiters notified, before being removed.
-func (w *Waitex) Drop(names ...string) {
+// Delete removes the named conditions. A condition will be
+// set as met, and waiters notified, during removal.
+func (w *Waitex) Delete(names ...string) {
 	w.mutex.Lock()
 	defer w.mutex.Unlock()
 
@@ -119,6 +118,8 @@ func (w *Waitex) Drop(names ...string) {
 	}
 }
 
+// AnyMet returns true if any of the passed conditions
+// has been met. Unknown conditions are ignored.
 func (w *Waitex) AnyMet(names ...string) bool {
 	w.mutex.Lock()
 	defer w.mutex.Unlock()
@@ -132,6 +133,8 @@ func (w *Waitex) AnyMet(names ...string) bool {
 	return false
 }
 
+// AnyUnet returns true if any of the passed conditions
+// are unmet. Unknown conditions are ignored.
 func (w *Waitex) AnyUnmet(names ...string) bool {
 	w.mutex.Lock()
 	defer w.mutex.Unlock()
@@ -145,6 +148,8 @@ func (w *Waitex) AnyUnmet(names ...string) bool {
 	return false
 }
 
+// Names returns a list of all condition names, both met
+// and unmet.
 func (w *Waitex) Names() []string {
 	w.mutex.Lock()
 	defer w.mutex.Unlock()

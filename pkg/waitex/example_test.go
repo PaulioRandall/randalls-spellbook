@@ -41,7 +41,7 @@ func Example_addAndDrop() {
 	w := New()
 
 	w.Add("A", "B")
-	go w.Drop("A", "B")
+	go w.Delete("A", "B")
 
 	w.WaitFor("A", "B")
 }
@@ -50,7 +50,7 @@ func Example_names() {
 	w := New("A", "B", "C", "D")
 
 	w.Met("A")
-	w.Drop("B")
+	w.Delete("B")
 
 	fmt.Println(w.NameMet(w.Names()...))
 	fmt.Println(w.NameUnmet(w.Names()...))
@@ -67,7 +67,7 @@ func Example_strictWaitFor() {
 		w.Unmet("A") // Reset
 		w.Met("B")
 		w.Add("D") // Not evaluated on first loop iteration
-		w.Drop("C")
+		w.Delete("C")
 		// A and D are unmet but the w.WaitFor will exit
 	}()
 
