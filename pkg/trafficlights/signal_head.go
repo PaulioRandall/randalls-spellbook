@@ -1,9 +1,14 @@
 package trafficlights
 
+import (
+	"sync"
+)
+
 // TODO: Needs testing.
 
 // SignalHead is used for goroutine traffic signalling.
 // It's a single traffic light which can be red or green.
+// SignalHead is synchronised on write only.
 //
 // SignalHead is usually only useful when used with
 // [SignalSet]. A simple bool channel and paired flag can
@@ -13,6 +18,7 @@ package trafficlights
 // signal state (only receive a signal to stop waiting)
 // then I recommend using a simple bool channel instead.
 type SignalHead struct {
+	mutex   sync.Mutex
 	done    chan bool
 	isGreen bool // If not green, then red
 }
@@ -40,6 +46,9 @@ func (sh *SignalHead) IsRed() bool {
 // Set sets the signal head to green if passed true, else
 // set to false.
 func (sh *SignalHead) Set(wantGreen bool) *SignalHead {
+	sh.mutex.Lock()
+	defer sh.mutex.Unlock()
+
 	if !sh.isGreen && wantGreen {
 		sh.isGreen = true
 		close(sh.done)

@@ -19,11 +19,7 @@ func NewSignalSet(names ...string) *SignalSet {
 	ss := &SignalSet{
 		heads: map[string]*SignalHead{},
 	}
-
-	if len(names) > 0 {
-		ss.Create(names...)
-	}
-
+	ss.Create(names...)
 	return ss
 }
 
