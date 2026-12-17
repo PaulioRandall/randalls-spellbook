@@ -7,27 +7,32 @@ import (
 // TODO: Needs testing.
 
 type waitexEntry struct {
-	waiter sync.WaitGroup
-	met    bool
+	done chan bool
+	met  bool
 }
 
 func newWaitexEntry() *waitexEntry {
-	we := &waitexEntry{}
-	we.waiter.Add(1)
-	return we
+	done := make(chan bool)
+	return &waitexEntry{
+		done: done,
+	}
 }
 
 func (we *waitexEntry) setMet(met bool) {
 	if !met && we.met {
 		we.met = false
-		we.waiter.Add(1)
+		we.done = make(chan bool)
 		return
 	}
 
 	if met && !we.met {
 		we.met = true
-		we.waiter.Add(-1)
+		close(we.done)
 	}
+}
+
+func (we *waitexEntry) wait() {
+	<-we.done
 }
 
 // Waitex allows a set of named conditions to be created,
@@ -43,7 +48,7 @@ func New(names ...string) *Waitex {
 	w := &Waitex{
 		entries: map[string]*waitexEntry{},
 	}
-	w.AddOrReset(names...)
+	w.Add(names...)
 	return w
 }
 
@@ -60,9 +65,9 @@ func (w *Waitex) Add(names ...string) {
 	}
 }
 
-// AddOrReset creates the named conditions. If a named
+// AddOrUnmet creates the named conditions. If a named
 // condition already exists, it will be set as unmet.
-func (w *Waitex) AddOrReset(names ...string) {
+func (w *Waitex) AddOrUnmet(names ...string) {
 	w.mutex.Lock()
 	defer w.mutex.Unlock()
 
@@ -71,20 +76,6 @@ func (w *Waitex) AddOrReset(names ...string) {
 			entry.setMet(false)
 		} else {
 			w.entries[name] = newWaitexEntry()
-		}
-	}
-}
-
-// Drop removes the named conditions. A condition will be
-// set as met, and waiters notified, before being removed.
-func (w *Waitex) Drop(names ...string) {
-	w.mutex.Lock()
-	defer w.mutex.Unlock()
-
-	for _, name := range names {
-		if entry, ok := w.entries[name]; ok {
-			delete(w.entries, name)
-			entry.setMet(true)
 		}
 	}
 }
@@ -114,55 +105,119 @@ func (w *Waitex) Unmet(names ...string) {
 	w.SetMet(false, names...)
 }
 
-// WaitFor suspends execution until the specified condition
-// has been met. If the named condition is already met or
-// does not exist then the function exits immediately.
-func (w *Waitex) WaitFor(name string) {
-	for true {
-		w.mutex.Lock()
-		entry, ok := w.entries[name]
-		w.mutex.Unlock()
-
-		if !ok || entry.met {
-			return
-		}
-
-		entry.waiter.Wait()
-	}
-}
-
-// WaitForEach suspends execution until the specified
-// conditions have been met. Unknown conditions are
-// ignored. Once a condition has been met, reseting it
-// will not readd it the list of conditions being waited
-// on.
-func (w *Waitex) WaitForEach(names ...string) {
-	var wg sync.WaitGroup
+// Drop removes the named conditions. A condition will be
+// set as met, and waiters notified, before being removed.
+func (w *Waitex) Drop(names ...string) {
+	w.mutex.Lock()
+	defer w.mutex.Unlock()
 
 	for _, name := range names {
-		wg.Go(func() {
-			w.WaitFor(name)
-		})
+		if entry, ok := w.entries[name]; ok {
+			delete(w.entries, name)
+			entry.setMet(true)
+		}
 	}
-
-	wg.Wait()
 }
 
-// WaitForAll suspends execution until all unmet conditions
-// within the Waitex have been met. Unknown conditions are
-// ignored. Once a condition has been met, reseting it
-// will not readd it the list of conditions being waited
-// on.
-func (w *Waitex) WaitForAll() {
-	var wg sync.WaitGroup
-
+func (w *Waitex) AnyMet(names ...string) bool {
 	w.mutex.Lock()
+	defer w.mutex.Unlock()
+
+	for _, name := range names {
+		if w.entries[name].met {
+			return true
+		}
+	}
+
+	return false
+}
+
+func (w *Waitex) AnyUnmet(names ...string) bool {
+	w.mutex.Lock()
+	defer w.mutex.Unlock()
+
+	for _, name := range names {
+		if !w.entries[name].met {
+			return true
+		}
+	}
+
+	return false
+}
+
+func (w *Waitex) Names() []string {
+	w.mutex.Lock()
+	defer w.mutex.Unlock()
+
+	result := make([]string, len(w.entries))
+
+	i := 0
 	for name := range w.entries {
+		result[i] = name
+		i++
+	}
+
+	return result
+}
+
+// NameMet filters the passed names to include only those
+// with met conditions or are not within the Waitex, i.e.
+// passing the filtered names to [Waitex.WaitFor] will
+// result in no waiting.
+func (w *Waitex) NameMet(names ...string) []string {
+	w.mutex.Lock()
+	defer w.mutex.Unlock()
+
+	var result []string
+
+	for _, name := range names {
+		if entry, ok := w.entries[name]; !ok || entry.met {
+			result = append(result, name)
+		}
+	}
+
+	return result
+}
+
+// NameUnmet filters the passed names to include only those
+// with unmet conditions, i.e. will be waited on when
+// passed to [Waitex.WaitFor].
+func (w *Waitex) NameUnmet(names ...string) []string {
+	w.mutex.Lock()
+	defer w.mutex.Unlock()
+
+	var result []string
+
+	for _, name := range names {
+		if entry, ok := w.entries[name]; ok && !entry.met {
+			result = append(result, name)
+		}
+	}
+
+	return result
+}
+
+// WaitFor suspends execution until the specified
+// conditions have been met. Unknown conditions are
+// ignored. Each named condition only has to be met once
+// for execution to resume, i.e. reseting the condition
+// does not add it back into the wait list.
+func (w *Waitex) WaitFor(names ...string) {
+	var wg sync.WaitGroup
+	w.mutex.Lock()
+
+	for _, name := range names {
+		entry, ok := w.entries[name]
+
+		if !ok || entry.met {
+			continue
+		}
+
 		wg.Go(func() {
-			w.WaitFor(name)
+			entry.wait()
 		})
 	}
-	w.mutex.Unlock()
 
+	w.mutex.Unlock()
 	wg.Wait()
 }

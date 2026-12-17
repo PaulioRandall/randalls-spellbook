@@ -10,17 +10,17 @@ import (
 )
 
 var (
-	nutex  = waitex.New("started", "finished")
-	mux    = http.NewServeMux()
-	host   string
-	server *http.Server
+	gateKeeper = waitex.New("started", "finished")
+	mux        = http.NewServeMux()
+	host       = ""
+	server     *http.Server
 )
 
 func Reset() {
 	Shutdown()
-	nutex.WaitFor("finished")
+	gateKeeper.WaitFor("finished")
 
-	nutex.AddOrReset("started", "finished")
+	gateKeeper.AddOrUnmet("started", "finished")
 	mux = http.NewServeMux()
 }
 
@@ -41,7 +41,7 @@ func Run() error {
 		host = ""
 		server = nil
 
-		nutex.Met("started", "finished")
+		gateKeeper.Met("started", "finished")
 	}()
 
 	// Create listener on a random loopback port.
@@ -60,7 +60,8 @@ func Run() error {
 		MaxHeaderBytes:    16 << 10, // 16 KiB
 	}
 
-	nutex.Met("started")
+	gateKeeper.Met("started")
+
 	e = server.Serve(listener)
 	if errors.Is(e, http.ErrServerClosed) {
 		e = nil
@@ -70,15 +71,15 @@ func Run() error {
 }
 
 func WaitForStart() {
-	nutex.WaitFor("started")
+	gateKeeper.WaitFor("started")
 }
 
 func WaitForShutdown() {
-	nutex.WaitFor("finished")
+	gateKeeper.WaitFor("finished")
 }
 
 func Shutdown() error {
-	nutex.WaitFor("started")
+	gateKeeper.WaitFor("started")
 	if server != nil {
 		return server.Close()
 	}
