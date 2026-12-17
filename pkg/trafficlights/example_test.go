@@ -111,7 +111,7 @@ func ExampleSignalSet_names() {
 	// [C D]
 }
 
-func ExampleSignalSet_strictWaitFor() {
+func ExampleSignalSet_WaitForGreen() {
 	ss := NewSignalSet("A", "B", "C")
 
 	go func() {

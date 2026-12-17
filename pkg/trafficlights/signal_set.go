@@ -5,9 +5,8 @@ import (
 	"sync"
 )
 
-// TODO: Needs testing.
-
-// SignalSet is a set of named [SignalHead].
+// SignalSet is a set of named [SignalHead]. Concurrency
+// safe.
 type SignalSet struct {
 	mutex sync.Mutex
 	heads map[string]*SignalHead
