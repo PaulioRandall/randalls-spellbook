@@ -1,4 +1,4 @@
-package webview
+package jscaller
 
 import (
 	"encoding/json/jsontext"
@@ -6,50 +6,83 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
 
-	engine "github.com/PaulioRandall/go-webview"
-
 	"github.com/PaulioRandall/randalls-spellbook/pkg/mutexmap"
 	"github.com/PaulioRandall/randalls-spellbook/pkg/trafficlights"
 )
+
+// TODO: Needs testing
+
+type WebView interface {
+	Bind(jsName string, goFunc any) error
+	Eval(js string)
+}
 
 type jsCall struct {
 	val chan any
 	err chan any
 }
 
-type jsFuncCaller struct {
-	webview    engine.WebView
-	timeout    time.Duration
-	inProgress *mutexmap.MutexMap[string, *jsCall]
+var (
+	mutex         sync.RWMutex
+	exitSignal    = trafficlights.NewSignalHead()
+	optionTimeout = time.Second
+	webview       WebView
+	inProgress    *mutexmap.MutexMap[string, *jsCall]
+)
+
+func Setup(wv WebView) error {
+	webview = wv
+	inProgress = mutexmap.New[string, *jsCall]()
+	return webview.Bind("_CallJsReturn", callJsReturn)
 }
 
-func newJsFuncCaller(webview engine.WebView, timeout time.Duration) (*jsFuncCaller, error) {
-	caller := &jsFuncCaller{
-		webview:    webview,
-		timeout:    timeout,
-		inProgress: mutexmap.New[string, *jsCall](),
-	}
+func Destroy() {
+	mutex.Lock()
+	defer mutex.Unlock()
 
-	e := webview.Bind("_CallJsReturn", caller.callJsReturn)
-	if e != nil {
-		return nil, e
-	}
-	return caller, nil
+	exitSignal.SetGreen()
+	webview = nil
+	inProgress = nil
 }
 
-func (caller *jsFuncCaller) Call[T any](
-	funcName string,
-	args ...any,
-) (T, error) {
+// OptionTimeout sets JS function caller timeout. Does
+// nothing if the webview is already started. Defaults to
+// one second. To avoid long sync delays, the timeout will
+// be set by a separate goroutine and will occur once any
+// in-progress calls finish. New calls will be delayed
+// until the timeout is set.
+func OptionTimeout(timeout time.Duration) {
+	go func() {
+		mutex.Lock()
+		defer mutex.Unlock()
+
+		optionTimeout = timeout
+	}()
+}
+
+// Call calls a global JavaScript function within the
+// webview with the passed arguments. The error must always
+// be checked as an error may occur due to timeout, an
+// error thrown in the JS, or while parsing the result.
+func Call[T any](funcName string, args ...any) (T, error) {
+	mutex.RLock()
+	defer mutex.RUnlock()
+
+	if exitSignal.IsGreen() {
+		var zero T
+		return zero, errors.New("JS caller destroyed")
+	}
+
 	callId := uuid.New().String()
 	call := &jsCall{}
-	caller.inProgress.Put(callId, call)
+	inProgress.Put(callId, call)
 
-	defer caller.inProgress.Delete(callId)
+	defer inProgress.Delete(callId)
 
 	jsonArgs, e := jsonifyArgs(args)
 	if e != nil {
@@ -58,13 +91,13 @@ func (caller *jsFuncCaller) Call[T any](
 	}
 
 	signal := trafficlights.NewSignalHead().SetGreen()
-	time.AfterFunc(caller.timeout, func() {
+	time.AfterFunc(optionTimeout, func() {
 		signal.SetRed()
 		close(call.err)
 		close(call.val)
 	})
 
-	caller.sendToJs(funcName, jsonArgs, callId)
+	sendToJs(funcName, jsonArgs, callId)
 	err := <-call.err
 	val := <-call.val
 
@@ -82,9 +115,7 @@ func (caller *jsFuncCaller) Call[T any](
 	return parseValue[T](val)
 }
 
-func (caller *jsFuncCaller) sendToJs(
-	funcName, jsonArgs, callId string,
-) {
+func sendToJs(funcName, jsonArgs, callId string) {
 	js := fmt.Sprintf(`
 		(() => {
 			let result = null;
@@ -105,14 +136,11 @@ func (caller *jsFuncCaller) sendToJs(
 		callId,
 	)
 
-	caller.webview.Eval(js)
+	webview.Eval(js)
 }
 
-func (caller *jsFuncCaller) callJsReturn(
-	jsCallId string,
-	val, err any,
-) {
-	if call, ok := caller.inProgress.Get(jsCallId); ok {
+func callJsReturn(jsCallId string, val, err any) {
+	if call, ok := inProgress.Get(jsCallId); ok {
 		call.err <- err
 		call.val <- val
 		return
@@ -169,4 +197,8 @@ func parseValue[T any](v any) (T, error) {
 
 	e := errors.New("Could not convert JS result to T")
 	return zero, e
+}
+
+func WaitForExit() {
+	exitSignal.WaitForGreen()
 }

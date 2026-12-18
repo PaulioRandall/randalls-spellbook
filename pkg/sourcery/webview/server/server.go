@@ -2,6 +2,7 @@ package server
 
 import (
 	"errors"
+	"log"
 	"net"
 	"net/http"
 	"sync"
@@ -11,10 +12,11 @@ import (
 )
 
 var (
-	mutex   sync.Mutex
+	mutex   sync.RWMutex
 	signals = trafficlights.NewSignalSet(
 		"host",
 		"started",
+		"stopped",
 		"shutdown",
 	)
 
@@ -26,24 +28,51 @@ var (
 func Reset() {
 	Shutdown()
 
+	mutex.Lock()
+	defer mutex.Unlock()
+
 	signals.WaitForGreen("shutdown")
 	signals.SetRed()
 	mux = http.NewServeMux()
 }
 
 func Handler(path string, handler http.Handler) {
+	mutex.RLock()
+	defer mutex.RUnlock()
+
 	mux.Handle(path, handler)
 }
 
 func HandlerFunc(path string, handler http.HandlerFunc) {
+	mutex.RLock()
+	defer mutex.RUnlock()
+
 	mux.Handle(path, http.HandlerFunc(handler))
 }
 
 func Host() string {
+	mutex.RLock()
+	defer mutex.RUnlock()
+
 	return host
 }
 
+func Start() {
+	go func() {
+		if e := Run(); e != nil {
+			log.Println(e)
+		}
+	}()
+}
+
 func Run() error {
+	mutex.Lock()
+	defer mutex.Unlock()
+
+	if signals.AnyGreens("started") {
+		panic("Server already started")
+	}
+
 	defer func() {
 		host = ""
 		server = nil
@@ -68,9 +97,17 @@ func Run() error {
 		MaxHeaderBytes:    16 << 10, // 16 KiB
 	}
 
+	return runUnlocked(listener)
+}
+
+func runUnlocked(listener net.Listener) (e error) {
+	defer signals.SetGreen("stopped")
 	signals.SetGreen("started")
 
-	e = server.Serve(listener)
+	defer mutex.Lock()
+	mutex.Unlock()
+
+	server.Serve(listener)
 	if errors.Is(e, http.ErrServerClosed) {
 		e = nil
 	}
@@ -78,12 +115,17 @@ func Run() error {
 	return e
 }
 
-func WaitForHost() {
+func WaitForHost() string {
 	signals.WaitForGreen("host")
+	return host
 }
 
 func WaitForStarted() {
 	signals.WaitForGreen("started")
+}
+
+func WaitForStopped() {
+	signals.WaitForGreen("stopped")
 }
 
 func WaitForShutdown() {
@@ -91,9 +133,15 @@ func WaitForShutdown() {
 }
 
 func Shutdown() error {
-	signals.WaitForGreen("started")
+	mutex.RLock()
+	defer mutex.RUnlock()
+
 	if server != nil {
+		signals.WaitForGreen("started")
 		return server.Close()
+	} else {
+		signals.SetGreen()
 	}
+
 	return nil
 }
