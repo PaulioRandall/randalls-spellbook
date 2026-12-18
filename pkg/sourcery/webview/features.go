@@ -8,6 +8,7 @@ import (
 
 	engine "github.com/PaulioRandall/go-webview"
 
+	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/webview/events"
 	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/webview/jscaller"
 	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/webview/server"
 )
@@ -18,9 +19,12 @@ var (
 	optionWidth  = 800
 	optionHeight = 600
 	optionUrl    = ""
+
+	eventBus *events.EventBus
 )
 
 func setupFeatures() {
+	var e error
 	setupOptions()
 
 	go func() {
@@ -29,7 +33,11 @@ func setupFeatures() {
 		}
 	}()
 
-	if e := jscaller.Setup(webview); e != nil {
+	if e = jscaller.Setup(webview); e != nil {
+		log.Println(e)
+	}
+
+	if eventBus, e = events.New(webview); e != nil {
 		log.Println(e)
 	}
 
