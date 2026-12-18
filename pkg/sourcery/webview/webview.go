@@ -12,6 +12,20 @@ import (
 )
 
 // TODO: Needs testing.
+/*
+	TODO: Try plugin system.
+
+	type Plugin interface {
+		Setup(WebView) error
+		Destroy() error
+	}
+
+	Needs new 'created' state so Init, Bind, and Navigate
+	can be accessed before started state.
+
+	Convert jsCaller to a Plugin and separate the
+	optionTimeout back to its own file.
+*/
 
 var (
 	mutex  sync.RWMutex
@@ -177,11 +191,6 @@ func Run() error {
 		return e
 	}
 
-	defer func() {
-		states.SetGreen("stopped")
-	}()
-
-	states.SetGreen("started")
 	return runUnlocked()
 }
 
@@ -192,7 +201,10 @@ func runUnlocked() (e error) {
 		}
 	}()
 
+	defer states.SetGreen("stopped")
 	defer mutex.Lock()
+
+	states.SetGreen("started")
 	mutex.Unlock()
 
 	webview.Run()
