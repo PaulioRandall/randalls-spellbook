@@ -8,7 +8,7 @@ import (
 	engine "github.com/PaulioRandall/go-webview"
 	_ "github.com/PaulioRandall/go-webview/embedded"
 
-	"github.com/PaulioRandall/randalls-spellbook/pkg/trafficlights"
+	"github.com/PaulioRandall/randalls-spellbook/pkg/synk"
 )
 
 // TODO: Needs testing.
@@ -16,7 +16,7 @@ import (
 var (
 	mutex   sync.RWMutex
 	webview engine.WebView
-	states  = trafficlights.NewSignalSet(
+	states  = synk.NewTrafficControl(
 		"created",
 		"started",
 		"stopped",

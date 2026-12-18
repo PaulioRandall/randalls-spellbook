@@ -8,12 +8,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/PaulioRandall/randalls-spellbook/pkg/trafficlights"
+	"github.com/PaulioRandall/randalls-spellbook/pkg/synk"
 )
 
 var (
-	mutex   sync.RWMutex
-	signals = trafficlights.NewSignalSet(
+	mutex  sync.RWMutex
+	states = synk.NewTrafficControl(
 		"host",
 		"started",
 		"stopped",
@@ -31,8 +31,8 @@ func Reset() {
 	mutex.Lock()
 	defer mutex.Unlock()
 
-	signals.WaitForGreen("shutdown")
-	signals.SetRed()
+	states.WaitForGreen("shutdown")
+	states.SetRed()
 	mux = http.NewServeMux()
 }
 
@@ -69,7 +69,7 @@ func Run() error {
 	mutex.Lock()
 	defer mutex.Unlock()
 
-	if signals.AnyGreens("started") {
+	if states.AnyGreens("started") {
 		panic("Server already started")
 	}
 
@@ -77,7 +77,7 @@ func Run() error {
 		host = ""
 		server = nil
 
-		signals.SetGreen()
+		states.SetGreen()
 	}()
 
 	// Create listener on a random loopback port.
@@ -87,7 +87,7 @@ func Run() error {
 	}
 
 	host = listener.Addr().(*net.TCPAddr).String()
-	signals.SetGreen("host")
+	states.SetGreen("host")
 
 	server = &http.Server{
 		// TODO: Needs tuning. No idea what is suitable!
@@ -101,8 +101,8 @@ func Run() error {
 }
 
 func runUnlocked(listener net.Listener) (e error) {
-	defer signals.SetGreen("stopped")
-	signals.SetGreen("started")
+	defer states.SetGreen("stopped")
+	states.SetGreen("started")
 
 	defer mutex.Lock()
 	mutex.Unlock()
@@ -116,20 +116,20 @@ func runUnlocked(listener net.Listener) (e error) {
 }
 
 func WaitForHost() string {
-	signals.WaitForGreen("host")
+	states.WaitForGreen("host")
 	return host
 }
 
 func WaitForStarted() {
-	signals.WaitForGreen("started")
+	states.WaitForGreen("started")
 }
 
 func WaitForStopped() {
-	signals.WaitForGreen("stopped")
+	states.WaitForGreen("stopped")
 }
 
 func WaitForShutdown() {
-	signals.WaitForGreen("shutdown")
+	states.WaitForGreen("shutdown")
 }
 
 func Shutdown() error {
@@ -137,10 +137,10 @@ func Shutdown() error {
 	defer mutex.RUnlock()
 
 	if server != nil {
-		signals.WaitForGreen("started")
+		states.WaitForGreen("started")
 		return server.Close()
 	} else {
-		signals.SetGreen()
+		states.SetGreen()
 	}
 
 	return nil

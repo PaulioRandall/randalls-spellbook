@@ -12,7 +12,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/PaulioRandall/randalls-spellbook/pkg/mutexmap"
-	"github.com/PaulioRandall/randalls-spellbook/pkg/trafficlights"
+	"github.com/PaulioRandall/randalls-spellbook/pkg/synk"
 )
 
 // TODO: Needs testing
@@ -29,7 +29,7 @@ type jsCall struct {
 
 var (
 	mutex         sync.RWMutex
-	exitSignal    = trafficlights.NewSignalHead()
+	exitSignal    = synk.NewTrafficLight()
 	optionTimeout = time.Second
 	webview       WebView
 	inProgress    *mutexmap.MutexMap[string, *jsCall]
@@ -90,7 +90,7 @@ func Call[T any](funcName string, args ...any) (T, error) {
 		return zero, e
 	}
 
-	signal := trafficlights.NewSignalHead().SetGreen()
+	signal := synk.NewTrafficLight().SetGreen()
 	time.AfterFunc(optionTimeout, func() {
 		signal.SetRed()
 		close(call.err)

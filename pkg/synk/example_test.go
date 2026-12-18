@@ -1,13 +1,13 @@
-package trafficlights
+package synk
 
 import (
 	"fmt"
 	"time"
 )
 
-func ExampleSignalHead() {
-	processed := NewSignalHead()
-	done := NewSignalHead()
+func ExampleTrafficLight() {
+	processed := NewTrafficLight()
+	done := NewTrafficLight()
 
 	go func() {
 		time.Sleep(10 * time.Millisecond)
@@ -25,15 +25,15 @@ func ExampleSignalHead() {
 	done.WaitForGreen()
 }
 
-func ExampleSignalHead_usingChannels() {
+func ExampleTrafficLight_usingChannels() {
 	// This is the channel and flag version of the
-	// SignalHead example. It's to demonstrate that
-	// SignalHead is typically only useful when used with
-	// a SignalSet, to clarify verbose code, or when you need
-	// to pass the signal and its flag around.
+	// TrafficLight example. It's to demonstrate that
+	// TrafficLight is typically only useful when used with
+	// a TrafficControl, to clarify verbose code, or when you
+	// need to pass the signal and its flag around.
 
-	// - processed := NewSignalHead()
-	// - done := NewSignalHead()
+	// - processed := NewTrafficLight()
+	// - done := NewTrafficLight()
 	doneFlag := false
 	done := make(chan bool)
 
@@ -58,10 +58,10 @@ func ExampleSignalHead_usingChannels() {
 	<-done
 }
 
-func ExampleSignalSet() {
+func ExampleTrafficControl() {
 	// E.g. HTTP server for a desktop app.
 
-	ss := NewSignalSet(
+	ss := NewTrafficControl(
 		"server-starting",
 		"server-started",
 		"server-finished",
@@ -84,12 +84,12 @@ func ExampleSignalSet() {
 
 	// Some process, e.g. run WebView.
 
-	// Wait for every signal to become green at least once.
+	// Wait for every light to become green at least once.
 	ss.WaitForGreen()
 }
 
-func ExampleSignalSet_addAndDrop() {
-	ss := NewSignalSet()
+func ExampleTrafficControl_addAndDrop() {
+	ss := NewTrafficControl()
 
 	ss.Create("A", "B")
 	go ss.Delete("A", "B")
@@ -97,13 +97,13 @@ func ExampleSignalSet_addAndDrop() {
 	ss.WaitForGreen("A", "B")
 }
 
-func ExampleSignalSet_names() {
-	ss := NewSignalSet("A", "B", "C", "D")
+func ExampleTrafficControl_names() {
+	ss := NewTrafficControl("A", "B", "C", "D")
 
 	ss.SetGreen("A")
 	ss.Delete("B")
 
-	// Use SignalSet.Names() unless they must be sorted.
+	// Use TrafficControl.Names() unless they must be sorted.
 	fmt.Println(ss.NameGreens(ss.NamesSorted()...))
 	fmt.Println(ss.NameReds(ss.NamesSorted()...))
 	// Output:
@@ -111,8 +111,8 @@ func ExampleSignalSet_names() {
 	// [C D]
 }
 
-func ExampleSignalSet_WaitForGreen() {
-	ss := NewSignalSet("A", "B", "C")
+func ExampleTrafficControl_WaitForGreen() {
+	ss := NewTrafficControl("A", "B", "C")
 
 	go func() {
 		ss.SetGreen("A", "B")
@@ -137,7 +137,7 @@ func ExampleSignalSet_WaitForGreen() {
 		ss.SetGreen(ss.NameReds()...)
 	}()
 
-	// Strictly waits for all heads to become green, i.e.
+	// Strictly waits for all lights to become green, i.e.
 	// if a new signal head is created or one gets reset to
 	// red then the loop iterates. This loop will likely
 	// iterate 3 times (a race condition is possible but
