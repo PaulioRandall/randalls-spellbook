@@ -11,73 +11,68 @@ import (
 	"github.com/PaulioRandall/randalls-spellbook/pkg/synk"
 )
 
-var (
+type Server struct {
 	mutex  sync.RWMutex
-	states = synk.NewTrafficControl(
-		"host",
-		"started",
-		"stopped",
-		"shutdown",
-	)
-
-	mux    = http.NewServeMux()
-	host   = ""
+	states *synk.TrafficControl
+	mux    *http.ServeMux
+	host   string
 	server *http.Server
-)
-
-func Reset() {
-	Shutdown()
-
-	mutex.Lock()
-	defer mutex.Unlock()
-
-	states.WaitForGreen("shutdown")
-	states.SetRed()
-	mux = http.NewServeMux()
 }
 
-func Handler(path string, handler http.Handler) {
-	mutex.RLock()
-	defer mutex.RUnlock()
-
-	mux.Handle(path, handler)
+func New() *Server {
+	return &Server{
+		states: synk.NewTrafficControl(
+			"host",
+			"started",
+			"stopped",
+			"shutdown",
+		),
+		mux: http.NewServeMux(),
+	}
 }
 
-func HandlerFunc(path string, handler http.HandlerFunc) {
-	mutex.RLock()
-	defer mutex.RUnlock()
+func (sv *Server) Handler(path string, handler http.Handler) {
+	sv.mutex.RLock()
+	defer sv.mutex.RUnlock()
 
-	mux.Handle(path, http.HandlerFunc(handler))
+	sv.mux.Handle(path, handler)
 }
 
-func Host() string {
-	mutex.RLock()
-	defer mutex.RUnlock()
+func (sv *Server) HandlerFunc(path string, handler http.HandlerFunc) {
+	sv.mutex.RLock()
+	defer sv.mutex.RUnlock()
 
-	return host
+	sv.mux.Handle(path, http.HandlerFunc(handler))
 }
 
-func Start() {
+func (sv *Server) Host() string {
+	sv.mutex.RLock()
+	defer sv.mutex.RUnlock()
+
+	return sv.host
+}
+
+func (sv *Server) Start() {
 	go func() {
-		if e := Run(); e != nil {
+		if e := sv.Run(); e != nil {
 			log.Println(e)
 		}
 	}()
 }
 
-func Run() error {
-	mutex.Lock()
-	defer mutex.Unlock()
+func (sv *Server) Run() error {
+	sv.mutex.Lock()
+	defer sv.mutex.Unlock()
 
-	if states.AnyGreens("started") {
+	if sv.states.AnyGreens("started") {
 		panic("Server already started")
 	}
 
 	defer func() {
-		host = ""
-		server = nil
+		sv.host = ""
+		sv.server = nil
 
-		states.SetGreen()
+		sv.states.SetGreen()
 	}()
 
 	// Create listener on a random loopback port.
@@ -86,28 +81,28 @@ func Run() error {
 		return e
 	}
 
-	host = listener.Addr().(*net.TCPAddr).String()
-	states.SetGreen("host")
+	sv.host = listener.Addr().(*net.TCPAddr).String()
+	sv.states.SetGreen("host")
 
-	server = &http.Server{
+	sv.server = &http.Server{
 		// TODO: Needs tuning. No idea what is suitable!
-		Handler:           mux,
+		Handler:           sv.mux,
 		ReadHeaderTimeout: 5 * time.Second,
 		IdleTimeout:       20 * time.Second,
 		MaxHeaderBytes:    16 << 10, // 16 KiB
 	}
 
-	return runUnlocked(listener)
+	return sv.runUnlocked(listener)
 }
 
-func runUnlocked(listener net.Listener) (e error) {
-	defer states.SetGreen("stopped")
-	states.SetGreen("started")
+func (sv *Server) runUnlocked(listener net.Listener) (e error) {
+	defer sv.states.SetGreen("stopped")
+	sv.states.SetGreen("started")
 
-	defer mutex.Lock()
-	mutex.Unlock()
+	defer sv.mutex.Lock()
+	sv.mutex.Unlock()
 
-	server.Serve(listener)
+	sv.server.Serve(listener)
 	if errors.Is(e, http.ErrServerClosed) {
 		e = nil
 	}
@@ -115,32 +110,32 @@ func runUnlocked(listener net.Listener) (e error) {
 	return e
 }
 
-func WaitForHost() string {
-	states.WaitForGreen("host")
-	return host
+func (sv *Server) WaitForHost() string {
+	sv.states.WaitForGreen("host")
+	return sv.host
 }
 
-func WaitForStarted() {
-	states.WaitForGreen("started")
+func (sv *Server) WaitForStarted() {
+	sv.states.WaitForGreen("started")
 }
 
-func WaitForStopped() {
-	states.WaitForGreen("stopped")
+func (sv *Server) WaitForStopped() {
+	sv.states.WaitForGreen("stopped")
 }
 
-func WaitForShutdown() {
-	states.WaitForGreen("shutdown")
+func (sv *Server) WaitForShutdown() {
+	sv.states.WaitForGreen("shutdown")
 }
 
-func Shutdown() error {
-	mutex.RLock()
-	defer mutex.RUnlock()
+func (sv *Server) Shutdown() error {
+	sv.mutex.RLock()
+	defer sv.mutex.RUnlock()
 
-	if server != nil {
-		states.WaitForGreen("started")
-		return server.Close()
+	if sv.server != nil {
+		sv.states.WaitForGreen("started")
+		return sv.server.Close()
 	} else {
-		states.SetGreen()
+		sv.states.SetGreen()
 	}
 
 	return nil

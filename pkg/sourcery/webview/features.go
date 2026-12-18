@@ -20,7 +20,12 @@ var (
 	optionHeight = 600
 	optionUrl    = ""
 
+	webServer = server.New()
+
 	eventBus *events.EventBus
+
+	jsCallTimeout time.Duration = time.Second
+	jsCaller      *jscaller.JsCaller
 )
 
 func setupFeatures() {
@@ -28,32 +33,34 @@ func setupFeatures() {
 	setupOptions()
 
 	go func() {
-		if e := server.Run(); e != nil {
+		if e := webServer.Run(); e != nil {
 			log.Println(e)
 		}
 	}()
 
-	if e = jscaller.Setup(webview); e != nil {
+	jsCaller, e = jscaller.New(webview, jsCallTimeout)
+	if e != nil {
 		log.Println(e)
 	}
 
-	if eventBus, e = events.New(webview); e != nil {
+	eventBus, e = events.New(webview)
+	if e != nil {
 		log.Println(e)
 	}
 
 	if optionUrl != "" {
 		webview.Navigate(optionUrl)
-	} else if host := server.WaitForHost(); host != "" {
+	} else if host := webServer.WaitForHost(); host != "" {
 		webview.Navigate(host)
 	}
 }
 
 func shutdownFeatures() {
-	server.Shutdown()
-	jscaller.Destroy()
+	webServer.Shutdown()
 	destroyOptions()
 
-	server.WaitForShutdown()
+	jsCaller.WaitForEmpty()
+	webServer.WaitForShutdown()
 }
 
 func setupOptions() {
@@ -164,7 +171,7 @@ func JsCallTimeout(timeout time.Duration) {
 		panic("Can't change JS caller timout after webview has started")
 	}
 
-	jscaller.OptionTimeout(timeout)
+	jsCallTimeout = timeout
 }
 
 // JsCall calls a global JavaScript function within the
@@ -179,7 +186,7 @@ func JsCall[T any](funcName string, args ...any) (T, error) {
 		panic("Can't call JS function until webview is running")
 	}
 
-	return jscaller.Call[T](funcName, args...)
+	return jsCaller.Call[T](funcName, args...)
 }
 
 // ServerHandler adds a handler to a path on the server.
@@ -187,7 +194,7 @@ func ServerHandler(path string, handler http.Handler) {
 	mutex.RLock()
 	defer mutex.RUnlock()
 
-	server.Handler(path, handler)
+	webServer.Handler(path, handler)
 }
 
 // ServerFunc adds a handler to a path on the server.
@@ -195,7 +202,7 @@ func ServerFunc(path string, handler http.HandlerFunc) {
 	mutex.RLock()
 	defer mutex.RUnlock()
 
-	server.HandlerFunc(path, handler)
+	webServer.HandlerFunc(path, handler)
 }
 
 // ServerHost returns the server URL (schemeless).
@@ -203,5 +210,5 @@ func ServerHost() string {
 	mutex.RLock()
 	defer mutex.RUnlock()
 
-	return server.Host()
+	return webServer.Host()
 }

@@ -8,22 +8,24 @@ import (
 )
 
 func Test_1(t *testing.T) {
-	HandlerFunc("/", func(w http.ResponseWriter, r *http.Request) {
+	sv := New()
+
+	sv.HandlerFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		// Meh
 	})
 
 	go func() {
-		e := Run()
+		e := sv.Run()
 		require.NoError(t, e)
 	}()
 
-	WaitForStarted()
+	sv.WaitForStarted()
 
-	_, e := http.Get("http://" + Host())
+	_, e := http.Get("http://" + sv.Host())
 	require.NoError(t, e)
 
-	e = Shutdown()
+	e = sv.Shutdown()
 	require.NoError(t, e)
 
-	WaitForShutdown()
+	sv.WaitForShutdown()
 }
