@@ -21,11 +21,12 @@ var (
 		"destroyed",
 	)
 
-	optionDebug  = false
-	optionTitle  = "Technotelicomnicon"
-	optionWidth  = 800
-	optionHeight = 600
-	optionUrl    = ""
+	optionDebug   = false
+	optionTitle   = "Technotelicomnicon"
+	optionWidth   = 800
+	optionHeight  = 600
+	optionTimeout = time.Second
+	optionUrl     = ""
 
 	webview  engine.WebView
 	jsCaller *jsFuncCaller
@@ -37,9 +38,7 @@ func Debug(debug bool) {
 	mutex.RLock()
 	defer mutex.RUnlock()
 
-	if webview != nil {
-		optionDebug = debug
-	}
+	optionDebug = debug
 }
 
 // Size sets the size of the application window.
@@ -66,6 +65,16 @@ func Title(title string) {
 			webview.SetTitle(title)
 		})
 	}
+}
+
+// Timeout sets JS function caller timeout. Does nothing
+// if the webview is already started. Defaults to one
+// second.
+func Timeout(timeout time.Duration) {
+	mutex.RLock()
+	defer mutex.RUnlock()
+
+	optionTimeout = timeout
 }
 
 // Navigate sets the URL.
@@ -163,7 +172,7 @@ func Run() error {
 	}()
 
 	var e error
-	jsCaller, e = newJsFuncCaller(webview, 1*time.Second)
+	jsCaller, e = newJsFuncCaller(webview, optionTimeout)
 	if e != nil {
 		return e
 	}
