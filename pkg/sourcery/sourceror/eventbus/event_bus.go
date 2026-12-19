@@ -25,9 +25,9 @@ type eventEntry struct {
 
 // EventBus sends events to JS webview listeners.
 type EventBus struct {
-	webview              WebView
-	eventQueue           *queue.ProcessQueue[eventEntry]
-	eventProcessedSignal chan bool
+	webview    WebView
+	eventQueue *queue.ProcessQueue[eventEntry]
+	eventDone  chan bool
 }
 
 // New returns a new event bus.
@@ -36,6 +36,18 @@ func New(webview WebView) (*EventBus, error) {
 	eb.eventQueue = queue.NewProcessQueue(eb.processEvent)
 
 	webview.Bind("_eventbus_eventProcessed", eb.eventProcessed)
+
+	webview.Init(`
+		_eventbus_goAppEvent = function(eventType, args) {
+			try {
+				AppEvent(eventType, ...args);
+			} catch (e) {
+				console.error(e);
+			} finally {
+				_eventbus_eventProcessed();
+			}
+		};
+	`)
 
 	webview.Init(`_eventbus_listeners = new Map();`)
 
@@ -112,40 +124,27 @@ func (eb *EventBus) EventAwait(eventType string, args ...any) {
 }
 
 func (eb *EventBus) processEvent(ev eventEntry) {
-	eb.eventProcessedSignal = make(chan bool)
+	jsonByteArgs, e := json.Marshal(
+		ev.args,
+		jsontext.EscapeForJS(true),
+	)
 
-	jsonArgs, e := jsonifyArgs(ev.args)
 	if e != nil {
+		e = fmt.Errorf("Unable to jsonify args: %w", e)
 		log.Println(e)
 		return
 	}
 
-	js := fmt.Sprintf(`
-			try {
-				_eventbus_processEvent(%s, ...JSON.Parse(%s));
-			} finally {
-				_eventbus_eventProcessed();
-			}
-		`,
+	js := fmt.Sprintf(
+		`_eventbus_goAppEvent(%s, JSON.Parse(%s))`,
 		ev.eventType,
-		jsonArgs,
+		string(jsonByteArgs),
 	)
 
 	eb.webview.Eval(js)
-	<-eb.eventProcessedSignal
+	<-eb.eventDone
 }
 
-func (eb *EventBus) eventProcessed() {
-	close(eb.eventProcessedSignal)
-}
-
-func jsonifyArgs(args []any) (string, error) {
-	jsonByteArgs, e := json.Marshal(
-		args,
-		jsontext.EscapeForJS(true),
-	)
-	if e != nil {
-		return "", fmt.Errorf("Unable to jsonify args: %w", e)
-	}
-	return string(jsonByteArgs), nil
+func (eb *EventBus) eventProcessed(err any) {
+	eb.eventDone <- true
 }

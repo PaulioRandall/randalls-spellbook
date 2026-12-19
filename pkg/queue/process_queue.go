@@ -137,12 +137,17 @@ func (q *ProcessQueue[T]) push(items []T, awaiter *sync.WaitGroup) {
 func (q *ProcessQueue[T]) run() {
 	q.mutex.Lock()
 
+	process := func(processor func(T), item T) {
+		defer recover()
+		processor(item)
+	}
+
 	for !q.halted && q.size > 0 {
 		item, awaiter := q.pluck()
-		process := q.process
+		processor := q.processor
 
 		q.mutex.Unlock()
-		process(item)
+		process(processor, item)
 		q.mutex.Lock()
 
 		if awaiter != nil {
@@ -166,11 +171,6 @@ func (q *ProcessQueue[T]) pluck() (T, *sync.WaitGroup) {
 	}
 
 	return entry.item, entry.awaiter
-}
-
-func (q *ProcessQueue[T]) process(item T) {
-	defer recover()
-	q.processor(item)
 }
 
 // Wait suspends execution until the queue becomes empty.
