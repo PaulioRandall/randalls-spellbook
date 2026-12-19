@@ -8,8 +8,9 @@ import (
 
 	engine "github.com/PaulioRandall/go-webview"
 
-	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/webview/events"
+	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/webview/eventbus"
 	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/webview/jscaller"
+	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/webview/messagebus"
 	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/webview/server"
 )
 
@@ -20,10 +21,9 @@ var (
 	optionHeight = 600
 	optionUrl    = ""
 
-	webServer = server.New()
-
-	eventBus *events.EventBus
-
+	webServer     = server.New()
+	messageBus    *messagebus.MessageBus
+	eventBus      *eventbus.EventBus
 	jsCallTimeout time.Duration = time.Second
 	jsCaller      *jscaller.JsCaller
 )
@@ -43,7 +43,12 @@ func setupFeatures() {
 		log.Println(e)
 	}
 
-	eventBus, e = events.New(webview)
+	messageBus, e = messagebus.New(webview)
+	if e != nil {
+		log.Println(e)
+	}
+
+	eventBus, e = eventbus.New(webview)
 	if e != nil {
 		log.Println(e)
 	}
@@ -211,4 +216,25 @@ func ServerHost() string {
 	defer mutex.RUnlock()
 
 	return webServer.Host()
+}
+
+// Event dispatches an event to the frontend.
+func Event(eventType string, args ...any) {
+	mutex.RLock()
+	defer mutex.RUnlock()
+	eventBus.Event(eventType, args...)
+}
+
+// Request sends a request to specified backend address.
+func Request[T any](address string, args ...any) (T, error) {
+	mutex.RLock()
+	defer mutex.RUnlock()
+	return messageBus.Request[T](address, args...)
+}
+
+// Recieve sends a request to specified backend address.
+func Recieve(address string, f any) {
+	mutex.RLock()
+	defer mutex.RUnlock()
+	messageBus.Recieve(address, f)
 }

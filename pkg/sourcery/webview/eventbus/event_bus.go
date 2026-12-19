@@ -1,4 +1,4 @@
-package events
+package eventbus
 
 import (
 	"encoding/json/jsontext"
@@ -35,12 +35,12 @@ func New(webview WebView) (*EventBus, error) {
 	eb := &EventBus{webview: webview}
 	eb.eventQueue = queue.NewProcessQueue(eb.processEvent)
 
-	webview.Bind("_events_eventProcessed", eb.eventProcessed)
+	webview.Bind("_eventbus_eventProcessed", eb.eventProcessed)
 
-	webview.Init(`_events_listeners = new Map();`)
+	webview.Init(`_eventbus_listeners = new Map();`)
 
 	webview.Init(`
-		_events_processEvent = function(eventType, args) {
+		AppEvent = function(eventType, ...args) {
 			for (const [entry, rod] of _events_listeners) {
 				if (entry.eventType !== eventType) {
 					continue;
@@ -53,7 +53,7 @@ func New(webview WebView) (*EventBus, error) {
 				}
 
 				if (rod) {
-					_events_listeners.delete(entry);
+					_eventbus_listeners.delete(entry);
 				}
 			}
 		};
@@ -61,19 +61,19 @@ func New(webview WebView) (*EventBus, error) {
 
 	webview.Init(`
 		AppEventOn = function(eventType, listener) {
-			_events_listeners.set({ eventType, listener }, false);
+			_eventbus_listeners.set({ eventType, listener }, false);
 		};
 	`)
 
 	webview.Init(`
 		AppEventOnce = function(eventType, listener) {
-			_events_listeners.set({ eventType, listener }, true);
+			_eventbus_listeners.set({ eventType, listener }, true);
 		};
 	`)
 
 	webview.Init(`
 		AppEventOff = function(eventType, listener) {
-			_events_listeners.delete({ eventType, listener });
+			_eventbus_listeners.delete({ eventType, listener });
 		};
 	`)
 
@@ -121,8 +121,11 @@ func (eb *EventBus) processEvent(ev eventEntry) {
 	}
 
 	js := fmt.Sprintf(`
-			_events_processEvent(%s, %s);
-			_events_eventProcessed();
+			try {
+				_eventbus_processEvent(%s, ...JSON.Parse(%s));
+			} finally {
+				_eventbus_eventProcessed();
+			}
 		`,
 		ev.eventType,
 		jsonArgs,

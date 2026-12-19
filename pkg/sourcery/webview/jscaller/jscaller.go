@@ -16,15 +16,17 @@ import (
 
 // TODO: Needs testing
 
+// WebView functions needed.
 type WebView interface {
 	Bind(jsName string, goFunc any) error
 	Eval(js string)
 	Init(js string)
 }
 
-type jsCall struct {
-	val chan any
-	err chan any
+type callResult struct {
+	val     any
+	err     any
+	handled bool
 }
 
 // JsCaller calls JS functions within a WebView instance.
@@ -32,7 +34,7 @@ type JsCaller struct {
 	cutex      synk.RWCutex[any]
 	timeout    time.Duration
 	webview    WebView
-	inProgress *mutexmap.MutexMap[string, *jsCall]
+	inProgress *mutexmap.MutexMap[string, chan callResult]
 }
 
 // New returns a new JsCaller.
@@ -41,7 +43,7 @@ func New(webview WebView, timeout time.Duration) (*JsCaller, error) {
 		cutex:      synk.NewRWCutex[any](),
 		timeout:    timeout,
 		webview:    webview,
-		inProgress: mutexmap.New[string, *jsCall](),
+		inProgress: mutexmap.New[string, chan callResult](),
 	}
 
 	e := webview.Bind(
@@ -78,9 +80,8 @@ func (jc *JsCaller) Call[T any](funcName string, args ...any) (T, error) {
 	defer jc.cutex.Signal()
 
 	callId := uuid.New().String()
-	call := &jsCall{}
-
-	jc.inProgress.Put(callId, call)
+	resultChan := make(chan callResult)
+	jc.inProgress.Put(callId, resultChan)
 	defer jc.inProgress.Delete(callId)
 
 	jsonArgs, e := jsonifyArgs(args)
@@ -89,29 +90,34 @@ func (jc *JsCaller) Call[T any](funcName string, args ...any) (T, error) {
 		return zero, e
 	}
 
-	signal := synk.NewTrafficLight().SetGreen()
 	time.AfterFunc(jc.timeout, func() {
-		signal.SetRed()
-		close(call.err)
-		close(call.val)
+		close(resultChan)
 	})
-
 	jc.sendToJs(funcName, jsonArgs, callId)
-	err := <-call.err
-	val := <-call.val
+	result := <-resultChan
 
-	if signal.IsRed() {
+	if !result.handled {
 		var zero T
 		return zero, fmt.Errorf("Call to JS func '%s' timed out", funcName)
 	}
 
-	e = parseError(err)
+	e = parseError(result.err)
 	if e != nil {
 		var zero T
 		return zero, e
 	}
 
-	return parseValue[T](val)
+	return parseValue[T](result.val)
+}
+
+// WaitForEmpty waits until no calls are in progress.
+func (jc *JsCaller) WaitForEmpty() {
+	jc.cutex.RLock()
+	defer jc.cutex.RUnlock()
+
+	for jc.inProgress.Len() > 0 {
+		jc.cutex.Wait()
+	}
 }
 
 func (jc *JsCaller) sendToJs(funcName, jsonArgs, callId string) {
@@ -126,9 +132,12 @@ func (jc *JsCaller) sendToJs(funcName, jsonArgs, callId string) {
 }
 
 func (jc *JsCaller) returnResult(callId string, val, err any) {
-	if call, ok := jc.inProgress.Get(callId); ok {
-		call.err <- err
-		call.val <- val
+	if resultChan, ok := jc.inProgress.Get(callId); ok {
+		resultChan <- callResult{
+			val:     val,
+			err:     err,
+			handled: true,
+		}
 		return
 	}
 
@@ -136,16 +145,6 @@ func (jc *JsCaller) returnResult(callId string, val, err any) {
 		"_jscaller_returnResult was invoked with unknown caller ID: %s\n",
 		callId,
 	)
-}
-
-// WaitForEmpty waits until no calls are in progress.
-func (jc *JsCaller) WaitForEmpty() {
-	jc.cutex.RLock()
-	defer jc.cutex.RUnlock()
-
-	for jc.inProgress.Len() > 0 {
-		jc.cutex.Wait()
-	}
 }
 
 func jsonifyArgs(args []any) (string, error) {
