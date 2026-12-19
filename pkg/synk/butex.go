@@ -6,8 +6,9 @@ import (
 
 // Butex holds a condition (bool), embeds a Cutex, and
 // provides supporting functions to ensure waiters only
-// stop waiting on a true condition. Always use [NewButex]
-// to create a new instance.
+// stop waiting on a true condition. Always use
+// [NewTrueButex] or [NewFalseButex] to create new
+// instances.
 type Butex struct {
 	Cutex
 	condition bool

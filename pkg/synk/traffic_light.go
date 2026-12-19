@@ -29,8 +29,7 @@ type TrafficLight struct {
 // NewTrafficLight returns a new red traffic light.
 func NewTrafficLight() *TrafficLight {
 	return &TrafficLight{
-		done:    make(chan struct{}),
-		isGreen: false,
+		done: make(chan struct{}),
 	}
 }
 
@@ -51,17 +50,17 @@ func (tl *TrafficLight) IsRed() bool {
 // Set sets the light to green if not green and passed
 // true. The light is set to red if not red and passed
 // false.
-func (tl *TrafficLight) Set(wantGreen bool) *TrafficLight {
+func (tl *TrafficLight) Set(asGreen bool) *TrafficLight {
 	tl.mutex.Lock()
 	defer tl.mutex.Unlock()
 
-	if !tl.isGreen && wantGreen {
+	if !tl.isGreen && asGreen {
 		tl.isGreen = true
 		close(tl.done)
 		return tl
 	}
 
-	if tl.isGreen && !wantGreen {
+	if tl.isGreen && !asGreen {
 		tl.done = make(chan struct{})
 		tl.isGreen = false
 	}
@@ -81,7 +80,7 @@ func (tl *TrafficLight) SetRed() *TrafficLight {
 
 // Green returns the light's done channel which is closed
 // when the light is set to green (it may be closed
-// already). Don't ccache the channel since a new channel
+// already). Don't cache the channel since a new channel
 // will be created when the light switches from green to
 // red.
 func (tl *TrafficLight) Green() <-chan struct{} {
