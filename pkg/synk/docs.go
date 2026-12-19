@@ -1,3 +1,3 @@
 // Package synk is a collection of personalised concurrency
-// tools.
+// tools and experiments.
 package synk

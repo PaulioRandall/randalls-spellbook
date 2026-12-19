@@ -11,7 +11,6 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/PaulioRandall/randalls-spellbook/pkg/mutexmap"
-	"github.com/PaulioRandall/randalls-spellbook/pkg/synk"
 )
 
 // TODO: Needs testing
@@ -31,7 +30,6 @@ type callResult struct {
 
 // JsCaller calls JS functions within a WebView instance.
 type JsCaller struct {
-	cutex      synk.RWCutex[any]
 	timeout    time.Duration
 	webview    WebView
 	inProgress *mutexmap.MutexMap[string, chan callResult]
@@ -40,7 +38,6 @@ type JsCaller struct {
 // New returns a new JsCaller.
 func New(webview WebView, timeout time.Duration) (*JsCaller, error) {
 	jc := &JsCaller{
-		cutex:      synk.NewRWCutex[any](),
 		timeout:    timeout,
 		webview:    webview,
 		inProgress: mutexmap.New[string, chan callResult](),
@@ -75,10 +72,6 @@ func New(webview WebView, timeout time.Duration) (*JsCaller, error) {
 // be checked as an error may occur due to timeout, an
 // error thrown in the JS, or while parsing the result.
 func (jc *JsCaller) Call[T any](funcName string, args ...any) (T, error) {
-	jc.cutex.RLock()
-	defer jc.cutex.RUnlock()
-	defer jc.cutex.Signal()
-
 	callId := uuid.New().String()
 	resultChan := make(chan callResult)
 	jc.inProgress.Put(callId, resultChan)
@@ -112,12 +105,7 @@ func (jc *JsCaller) Call[T any](funcName string, args ...any) (T, error) {
 
 // WaitForEmpty waits until no calls are in progress.
 func (jc *JsCaller) WaitForEmpty() {
-	jc.cutex.RLock()
-	defer jc.cutex.RUnlock()
-
-	for jc.inProgress.Len() > 0 {
-		jc.cutex.Wait()
-	}
+	jc.inProgress.WaitForEmpty()
 }
 
 func (jc *JsCaller) sendToJs(funcName, jsonArgs, callId string) {

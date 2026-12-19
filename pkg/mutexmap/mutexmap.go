@@ -9,14 +9,17 @@ import (
 // MutexMap is a primitive synchronised map.
 type MutexMap[K comparable, V any] struct {
 	lock    sync.RWMutex
+	waiter  *sync.Cond
 	entries map[K]V
 }
 
 // New returns a new MutexMap.
 func New[K comparable, V any]() *MutexMap[K, V] {
-	return &MutexMap[K, V]{
+	m := &MutexMap[K, V]{
 		entries: map[K]V{},
 	}
+	m.waiter = sync.NewCond(&m.lock)
+	return m
 }
 
 // Len returns the number of entries in the map.
@@ -101,6 +104,7 @@ func (m *MutexMap[K, V]) Delete(k K) {
 	defer m.lock.Unlock()
 
 	delete(m.entries, k)
+	m.waiter.Broadcast()
 }
 
 // Range returns an iterator over the entries.
@@ -128,6 +132,16 @@ func (m *MutexMap[K, V]) Range() iter.Seq2[K, V] {
 			m.lock.RLock()
 			locked = true
 		}
+	}
+}
+
+// WaitForEmpty suspends execution until the map is empty.
+func (m *MutexMap[K, V]) WaitForEmpty() {
+	m.lock.Lock()
+	defer m.lock.Unlock()
+
+	for len(m.entries) > 0 {
+		m.waiter.Wait()
 	}
 }
 

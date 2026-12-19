@@ -4,48 +4,92 @@ import (
 	"sync"
 )
 
-// TODO: Needs testing
-
-// TODO: LockWait() - locks then waits for signal
-// TODO: WaitUnlock() - waits then unlocks on signal
-// TODO: GetValue() - gets value safely
-// TODO: SetValue(v) - sets value safely
-// TODO: Do(f) - safely performs an action with the value
-
-// Cutex encapsulates a value along with a Mutex-Cond pair
-// from Go's standard sync package to safely manage
-// resource access.
-type Cutex[T any] struct {
-	Value T
-	*sync.Mutex
+// Cutex embeds a Mutex and a Cond pair from Go's
+// standard sync package so supporting convenience
+// functions can be provided. Cutex was created to minimise
+// sync clutter. Always use [NewCutex] to create a new
+// instance.
+type Cutex struct {
+	sync.Mutex
 	*sync.Cond
 }
 
-// NewCutex returns a new Cutex. Both Mutex and Cond are
-// pointers so Cutex can be passed as value.
-func NewCutex[T any]() Cutex[T] {
-	mutex := sync.Mutex{}
-	return Cutex[T]{
-		Mutex: &mutex,
-		Cond:  sync.NewCond(&mutex),
+// NewCutex returns a new Cutex.
+func NewCutex() *Cutex {
+	c := &Cutex{}
+	c.Cond = sync.NewCond(&c.Mutex)
+	return c
+}
+
+// TryLockWait is convenience for try lock then wait.
+// Requires the caller unlock. False is returned if the
+// trying the lock failed.
+func (c *Cutex) TryLockWait() bool {
+	if !c.TryLock() {
+		return false
+	}
+	c.Wait()
+	return true
+}
+
+// LockWait is convenience for lock then wait. Requires the
+// caller unlock.
+func (c *Cutex) LockWait() {
+	c.Lock()
+	c.Wait()
+}
+
+// WaitUnlock is convenience for wait then unlock. It
+// requires the lock be held before calling.
+func (c *Cutex) WaitUnlock() {
+	defer c.Unlock()
+	c.Wait()
+}
+
+// WaitFor blocks until condition returns true. Condition
+// is called with the lock held.
+func (c *Cutex) WaitFor(condition func() bool) {
+	c.Lock()
+	defer c.Unlock()
+	for !condition() {
+		c.Wait()
 	}
 }
 
-// RWCutex encapsulates a value along with a RWMutex-Cond
-// pair from Go's standard sync package to safely manage
-// resource access.
-type RWCutex[T any] struct {
-	Value T
-	*sync.RWMutex
-	*sync.Cond
+// UnlockSignal is convenience for unlock then signal. It
+// requires the lock be held before calling.
+func (c *Cutex) UnlockSignal() {
+	c.Unlock()
+	c.Signal()
 }
 
-// NewRWCutex returns a new RWCutex. Both RWMutex and Cond
-// are pointers so RWCutex can be passed as value.
-func NewRWCutex[T any]() RWCutex[T] {
-	mutex := sync.RWMutex{}
-	return RWCutex[T]{
-		RWMutex: &mutex,
-		Cond:    sync.NewCond(&mutex),
+// UnlockBroadcast is convenience for unlock then
+// broadcast. It requires the lock be held before
+// calling.
+func (c *Cutex) UnlockBroadcast() {
+	c.Unlock()
+	c.Broadcast()
+}
+
+// TryDo is the same as [Cutex.Do] except it returns
+// immediately if the lock could not be obtained.
+func (c *Cutex) TryDo(f func()) bool {
+	if !c.TryLock() {
+		return false
 	}
+	defer c.Unlock()
+
+	f()
+	return true
+}
+
+// Do locks, runs the passed function, then unlocks. Since
+// the lock is held for the duration, calling receiving
+// functions, from inside the passed function, that obtain
+// or release the lock is not permitted.
+func (c *Cutex) Do(f func()) {
+	c.Lock()
+	defer c.Unlock()
+
+	f()
 }

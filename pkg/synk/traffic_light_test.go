@@ -38,3 +38,19 @@ func Test_TrafficLight_2(t *testing.T) {
 	require.Equal(t, false, light.IsRed())
 	require.Equal(t, true, light.IsGreen())
 }
+
+func Test_TrafficLight_3(t *testing.T) {
+	// Waits for green channel.
+
+	light := NewTrafficLight()
+
+	go func() {
+		time.Sleep(10 * time.Millisecond)
+		light.SetGreen()
+	}()
+
+	<-light.Green()
+
+	require.Equal(t, false, light.IsRed())
+	require.Equal(t, true, light.IsGreen())
+}
