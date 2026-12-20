@@ -13,8 +13,16 @@ import (
 
 // WebView functions needed.
 type WebView interface {
+	// Bind binds a function used to signal when all event
+	// listeners have been called on the JS side.
 	Bind(jsName string, goFunc any) error
+
+	// Init is used within [New] to setup JS user functions
+	// and associated code that manages listener registration
+	// and event dispatch.
 	Init(js string)
+
+	// Eval is used to call JS side listeners for each event.
 	Eval(js string)
 }
 
@@ -23,16 +31,25 @@ type eventEntry struct {
 	args      []any
 }
 
-// EventBus sends events to JS webview listeners.
+// EventBus sends events to JS webview listeners. Use
+// [New] to create a new instance.
 type EventBus struct {
 	webview    WebView
 	eventQueue *queue.ProcessQueue[eventEntry]
 	eventDone  chan bool
 }
 
-// New returns a new event bus.
+// New returns a new event bus. As part of creating the
+// EventBus, the JS side is setup using [WebView.Bind] and
+// [WebView.Init]. [WebView.Eval] is used to fire events.
 func New(webview WebView) (*EventBus, error) {
-	eb := &EventBus{webview: webview}
+	if webview == nil {
+		panic("WebView must not be nil")
+	}
+
+	eb := &EventBus{
+		webview: webview,
+	}
 	eb.eventQueue = queue.NewProcessQueue(eb.processEvent)
 
 	webview.Bind("_eventbus_eventProcessed", eb.eventProcessed)

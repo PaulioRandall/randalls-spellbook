@@ -8,10 +8,10 @@ import (
 
 	"github.com/PaulioRandall/randalls-spellbook/pkg/synk"
 
-	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/sourcerer/eventbus"
-	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/sourcerer/jscaller"
-	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/sourcerer/messagebus"
-	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/sourcerer/server"
+	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/eventbus"
+	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/jscaller"
+	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/messagebus"
+	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/server"
 )
 
 // Standard Go WebView except hint must be a string.

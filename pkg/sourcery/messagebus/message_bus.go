@@ -56,7 +56,12 @@ var (
 
 // WebView functions needed.
 type WebView interface {
+	// Bind binds a function used to internally to send
+	// packaged requests to the backend.
 	Bind(jsFuncName string, goFunc any) error
+
+	// Init is used to create a global user function that
+	// performs the request.
 	Init(js string)
 }
 
