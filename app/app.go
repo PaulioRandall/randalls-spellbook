@@ -2,32 +2,39 @@ package app
 
 import (
 	"io/fs"
+	"log"
 	"net/http"
 
-	. "github.com/PaulioRandall/randalls-spellbook/pkg/sourcery"
+	"github.com/PaulioRandall/go-webview"
+	_ "github.com/PaulioRandall/go-webview/embedded"
+
+	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/sourceror"
 )
 
 func Run(ui fs.FS) {
-	AppServerHandler("/", http.FileServerFS(ui))
+	w := webview.New(true)
+	w.SetTitle("Randall's Spellbook")
+	w.SetSize(1000, 720, webview.HintNone)
+
+	s := sourceror.New(w)
+	s.ServerHandler("/", http.FileServerFS(ui))
 
 	p := &Project{}
-	AppBackendHandle("Project.Open", p.Open)
-	AppBackendHandle("Project.Close", p.Close)
-	AppBackendHandle("Project.Path", p.Path)
-	AppBackendHandle("Project.SetCurrentMedia", p.SetCurrentMedia)
-	AppBackendHandle("Project.GetCurrentMedia", p.GetCurrentMedia)
-	AppBackendHandle("Project.ListMedia", p.ListMedia)
-	AppBackendHandle("Project.GetMediaById", p.GetMediaById)
-	AppBackendHandle("Project.DeleteMedia", p.DeleteMedia)
-	AppBackendHandle("Project.AddMedia", p.AddMedia)
-	AppServerFunc("/media/", ServeMedia)
+	s.Recieve("Project.Open", p.Open)
+	s.Recieve("Project.Close", p.Close)
+	s.Recieve("Project.Path", p.Path)
+	s.Recieve("Project.SetCurrentMedia", p.SetCurrentMedia)
+	s.Recieve("Project.GetCurrentMedia", p.GetCurrentMedia)
+	s.Recieve("Project.ListMedia", p.ListMedia)
+	s.Recieve("Project.GetMediaById", p.GetMediaById)
+	s.Recieve("Project.DeleteMedia", p.DeleteMedia)
+	s.Recieve("Project.AddMedia", p.AddMedia)
+	s.ServerFunc("/media/", ServeMedia)
 
-	AppBackendHandle("FilePicker.DoesFileExist", DoesFileExist)
-	AppBackendHandle("FilePicker.ListFilesInDir", ListFilesInDir)
+	s.Recieve("FilePicker.DoesFileExist", DoesFileExist)
+	s.Recieve("FilePicker.ListFilesInDir", ListFilesInDir)
 
-	AppWindowDebug()
-	AppWindowTitle("Randall's Spellbook")
-	AppWindowSize(1000, 720)
-
-	AppRuntimeStart()
+	if e := s.Run(); e != nil {
+		log.Println(e)
+	}
 }

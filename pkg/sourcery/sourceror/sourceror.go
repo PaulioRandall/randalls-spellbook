@@ -2,7 +2,6 @@ package sourceror
 
 import (
 	"fmt"
-	"log"
 	"net/http"
 	"sync"
 	"time"
@@ -26,8 +25,15 @@ type WebView interface {
 	// Navigate opens the specified URL within the WebView.
 	Navigate(url string)
 
+	// Init executes the passed JS code before window.onload
+	// on every page load.
 	Init(js string)
+
+	// Eval executes the passed JS code asynchronously.
 	Eval(js string)
+
+	// Bind binds a Go function to the named global JS
+	// variable.
 	Bind(jsFuncName string, goFunc any) error
 }
 
@@ -78,17 +84,6 @@ func New(webview WebView) *Sourcerer {
 			"shutdown",
 		),
 	}
-}
-
-// Start calls [Sourcerer.Run] in its own goroutine. Errors
-// are logged. Use the various wait functions to wait on
-// certain activities, and call [Shutdown] to terminate.
-func (s *Sourcerer) Start() {
-	go func() {
-		if e := s.Run(); e != nil {
-			log.Println(e)
-		}
-	}()
 }
 
 // Run starts the webview and will exit once clean up is
@@ -215,15 +210,6 @@ func (s *Sourcerer) WaitForStopped() {
 // has been destroyed.
 func (s *Sourcerer) WaitForShutdown() {
 	s.states.WaitForGreen("shutdown")
-}
-
-// HasStarted returns true if webview has started but not
-// yet stopped.
-func (s *Sourcerer) HasStarted() bool {
-	s.mutex.RLock()
-	defer s.mutex.RUnlock()
-
-	return s.isWebViewActive()
 }
 
 func (s *Sourcerer) isWebViewActive() bool {

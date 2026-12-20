@@ -69,7 +69,7 @@ func New(webview WebView) (*MessageBus, error) {
 		handlers: mutexmap.New[string, any](),
 	}
 
-	e := webview.Bind("AppRquest", mb.request)
+	e := webview.Bind("AppRequest", mb.request)
 	return mb, e
 }
 
