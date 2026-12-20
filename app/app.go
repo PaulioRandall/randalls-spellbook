@@ -5,39 +5,32 @@ import (
 	"log"
 	"net/http"
 
-	"github.com/PaulioRandall/go-webview"
-	_ "github.com/PaulioRandall/go-webview/embedded"
-
-	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/sourcerer"
+	. "github.com/PaulioRandall/randalls-spellbook/pkg/sourcery"
 )
 
-var global *sourcerer.Sourcerer
-
 func Run(ui fs.FS) {
-	w := webview.New(true)
-	w.SetTitle("Randall's Spellbook")
-	w.SetSize(1000, 720, webview.HintNone)
+	//w := webview.New(true)
+	//w.SetTitle("Randall's Spellbook")
+	//w.SetSize(1000, 720, webview.HintNone)
 
-	s := sourcerer.New(w)
-	s.ServerHandler("/", http.FileServerFS(ui))
+	AppServerHandler("/", http.FileServerFS(ui))
+	AppServerFunc("/media/", ServeMedia)
 
 	p := &Project{}
-	s.Recieve("Project.Open", p.Open)
-	s.Recieve("Project.Close", p.Close)
-	s.Recieve("Project.Path", p.Path)
-	s.Recieve("Project.SetCurrentMedia", p.SetCurrentMedia)
-	s.Recieve("Project.GetCurrentMedia", p.GetCurrentMedia)
-	s.Recieve("Project.ListMedia", p.ListMedia)
-	s.Recieve("Project.GetMediaById", p.GetMediaById)
-	s.Recieve("Project.DeleteMedia", p.DeleteMedia)
-	s.Recieve("Project.AddMedia", p.AddMedia)
-	s.ServerFunc("/media/", ServeMedia)
-	global = s
+	AppRespond("Project.Open", p.Open)
+	AppRespond("Project.Close", p.Close)
+	AppRespond("Project.Path", p.Path)
+	AppRespond("Project.SetCurrentMedia", p.SetCurrentMedia)
+	AppRespond("Project.GetCurrentMedia", p.GetCurrentMedia)
+	AppRespond("Project.ListMedia", p.ListMedia)
+	AppRespond("Project.GetMediaById", p.GetMediaById)
+	AppRespond("Project.DeleteMedia", p.DeleteMedia)
+	AppRespond("Project.AddMedia", p.AddMedia)
 
-	s.Recieve("FilePicker.DoesFileExist", DoesFileExist)
-	s.Recieve("FilePicker.ListFilesInDir", ListFilesInDir)
+	AppRespond("FilePicker.DoesFileExist", DoesFileExist)
+	AppRespond("FilePicker.ListFilesInDir", ListFilesInDir)
 
-	if e := s.Run(); e != nil {
+	if e := AppRun(true); e != nil {
 		log.Println(e)
 	}
 }

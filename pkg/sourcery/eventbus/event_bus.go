@@ -47,9 +47,7 @@ func New(webview WebView) (*EventBus, error) {
 		panic("WebView must not be nil")
 	}
 
-	eb := &EventBus{
-		webview: webview,
-	}
+	eb := &EventBus{webview: webview}
 	eb.eventQueue = queue.NewProcessQueue(eb.processEvent)
 
 	webview.Bind("_eventbus_eventProcessed", eb.eventProcessed)
@@ -138,6 +136,17 @@ func (eb *EventBus) EventAwait(eventType string, args ...any) {
 		eventType,
 		args,
 	})
+}
+
+// Shutdown permanently stops the event bus.
+func (eb *EventBus) Shutdown() {
+	eb.eventQueue.Halt()
+}
+
+// WaitForShutdown suspends execution until the event bus
+// has shutdown.
+func (eb *EventBus) WaitForShutdown() {
+	eb.eventQueue.WaitOnProcessing()
 }
 
 func (eb *EventBus) processEvent(ev eventEntry) {

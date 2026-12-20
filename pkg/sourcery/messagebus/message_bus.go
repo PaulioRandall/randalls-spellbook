@@ -94,15 +94,23 @@ func New(webview WebView) (*MessageBus, error) {
 	return mb, nil
 }
 
-// Recieve registers a handler to an address. Panic ensues
-// if the address is empty or already registered.
-func (mb *MessageBus) Recieve(address string, handler any) {
+func (mb *MessageBus) validateAddress(address string) error {
 	if address == "" {
-		panic("Address can't be empty")
+		return errors.New("Address can't be empty")
 	}
 
 	if _, ok := mb.handlers.Get(address); ok {
-		panic("Address is already taken: " + address)
+		return errors.New("Address is already taken: " + address)
+	}
+
+	return nil
+}
+
+// Respond registers a handler to an address. Panic ensues
+// if the address is empty or already registered.
+func (mb *MessageBus) Respond(address string, handler any) {
+	if e := mb.validateAddress(address); e != nil {
+		panic(e)
 	}
 
 	mb.handlers.Put(address, handler)

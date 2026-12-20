@@ -71,9 +71,9 @@ func (c *Cutex) UnlockBroadcast() {
 	c.Broadcast()
 }
 
-// TryDo is the same as [Cutex.Do] except it returns
-// immediately if the lock could not be obtained.
-func (c *Cutex) TryDo(f func()) bool {
+// TryDoLocked is the same as [Cutex.DoLocked] except it
+// returns immediately if the lock could not be obtained.
+func (c *Cutex) TryDoLock(f func()) bool {
 	if !c.TryLock() {
 		return false
 	}
@@ -83,13 +83,24 @@ func (c *Cutex) TryDo(f func()) bool {
 	return true
 }
 
-// Do locks, runs the passed function, then unlocks. Since
-// the lock is held for the duration, calling receiving
-// functions, from inside the passed function, that obtain
-// or release the lock is not permitted.
-func (c *Cutex) Do(f func()) {
+// DoLocked locks, runs the passed function, then unlocks.
+// Since the lock is held for the duration, calling
+// receiving functions, from inside the passed function,
+// that obtain or release the lock is not permitted.
+func (c *Cutex) DoLocked(f func()) {
 	c.Lock()
 	defer c.Unlock()
+
+	f()
+}
+
+// DoUnlocked unlocks, runs the passed function, then
+// relocks. It is not permitted to call receiving
+// functions, from inside the passed function, that obtain
+// or release the lock.
+func (c *Cutex) DoUnlocked(f func()) {
+	c.Unlock()
+	defer c.Lock()
 
 	f()
 }
