@@ -8,15 +8,17 @@ import (
 	"github.com/PaulioRandall/go-webview"
 	_ "github.com/PaulioRandall/go-webview/embedded"
 
-	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/sourceror"
+	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/sourcerer"
 )
+
+var global *sourcerer.Sourcerer
 
 func Run(ui fs.FS) {
 	w := webview.New(true)
 	w.SetTitle("Randall's Spellbook")
 	w.SetSize(1000, 720, webview.HintNone)
 
-	s := sourceror.New(w)
+	s := sourcerer.New(w)
 	s.ServerHandler("/", http.FileServerFS(ui))
 
 	p := &Project{}
@@ -30,6 +32,7 @@ func Run(ui fs.FS) {
 	s.Recieve("Project.DeleteMedia", p.DeleteMedia)
 	s.Recieve("Project.AddMedia", p.AddMedia)
 	s.ServerFunc("/media/", ServeMedia)
+	global = s
 
 	s.Recieve("FilePicker.DoesFileExist", DoesFileExist)
 	s.Recieve("FilePicker.ListFilesInDir", ListFilesInDir)

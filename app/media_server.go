@@ -4,8 +4,6 @@ import (
 	"log"
 	"net/http"
 	"os"
-
-	. "github.com/PaulioRandall/randalls-spellbook/pkg/sourcery"
 )
 
 type Res = http.ResponseWriter
@@ -17,7 +15,7 @@ func ServeMedia(w Res, r *http.Request) {
 		return
 	}
 
-	media, e := AppBackendCall[Media]("Project.GetMediaById", entityId)
+	media, e := global.Request[Media]("Project.GetMediaById", entityId)
 
 	if e != nil {
 		httpErrMediaLookup(w, e)

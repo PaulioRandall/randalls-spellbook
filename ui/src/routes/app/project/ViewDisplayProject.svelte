@@ -9,14 +9,14 @@
 	let path = $state('')
 
 	onMount(() => {
-		AppBackendCall('Project.Path') //
+		AppRequest('Project.Path') //
 			.then((p) => (path = p))
 			.catch(console.error)
 	})
 
 	function closeProject() {
 		path = ''
-		AppBackendCall('Project.Close') //
+		AppRequest('Project.Close') //
 			.catch(console.error)
 			.finally(() => enableTab('media', false))
 			.finally(() => enableTab('mediaList', false))

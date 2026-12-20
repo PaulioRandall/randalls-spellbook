@@ -10,24 +10,16 @@
 	let overlay = null
 
 	async function openTestProject() {
-		console.log(Go)
-
-		Go.EventOn('test', (msg) => {
+		AppEventOn('test', (msg) => {
 			console.log('Event:', msg)
 		})
 
-		Go.EventOn('test', (msg) => {
+		AppEventOn('test', (msg) => {
 			console.log('Event:', msg)
 		})
-
-		AppHandle('test', (msg) => {
-			console.log('Message:', msg)
-		})
-
-		AppFrontendCall('test', 'Blah')
 
 		// Auto closes current project.
-		AppBackendCall('Project.Open', './testproject/data.sqlite')
+		AppRequest('Project.Open', './testproject/data.sqlite')
 			.then(() => {
 				overlay.hide()
 				goto('/media')

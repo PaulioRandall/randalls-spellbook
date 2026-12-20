@@ -1,7 +1,6 @@
 package app
 
 import (
-	. "github.com/PaulioRandall/randalls-spellbook/pkg/sourcery"
 	"github.com/PaulioRandall/randalls-spellbook/pkg/stormy"
 )
 
@@ -12,8 +11,6 @@ type Project struct {
 }
 
 func (p *Project) Open(path string) error {
-	AppEvent("test", "Hello Joe")
-
 	if p.db != nil {
 		p.Close()
 	}

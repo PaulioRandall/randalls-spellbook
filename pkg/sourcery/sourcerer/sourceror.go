@@ -1,4 +1,4 @@
-package sourceror
+package sourcerer
 
 import (
 	"fmt"
@@ -8,10 +8,10 @@ import (
 
 	"github.com/PaulioRandall/randalls-spellbook/pkg/synk"
 
-	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/sourceror/eventbus"
-	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/sourceror/jscaller"
-	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/sourceror/messagebus"
-	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/sourceror/server"
+	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/sourcerer/eventbus"
+	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/sourcerer/jscaller"
+	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/sourcerer/messagebus"
+	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/sourcerer/server"
 )
 
 // Standard Go WebView except hint must be a string.
@@ -57,11 +57,6 @@ func New(webview WebView) *Sourcerer {
 		panic("WebView must not be nil")
 	}
 
-	jsCaller, e := jscaller.New(webview, time.Second)
-	if e != nil {
-		panic(e)
-	}
-
 	messageBus, e := messagebus.New(webview)
 	if e != nil {
 		panic(e)
@@ -72,12 +67,17 @@ func New(webview WebView) *Sourcerer {
 		panic(e)
 	}
 
+	jsCaller, e := jscaller.New(webview, time.Second)
+	if e != nil {
+		panic(e)
+	}
+
 	return &Sourcerer{
 		webview:    webview,
 		webServer:  server.New(),
-		jsCaller:   jsCaller,
 		messageBus: messageBus,
 		eventBus:   eventBus,
+		jsCaller:   jsCaller,
 		states: synk.NewTrafficControl(
 			"started",
 			"stopped",
@@ -97,6 +97,10 @@ func (s *Sourcerer) Run() error {
 	if s.states.AnyGreens() {
 		panic("WebView already started, stopped, or shutdown")
 	}
+
+	s.webServer.Start()
+	host := s.webServer.WaitForHost()
+	s.webview.Navigate("http://" + host)
 
 	defer s.states.SetGreen("shutdown")
 	return s.runUnlocked()

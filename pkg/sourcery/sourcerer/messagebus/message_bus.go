@@ -101,10 +101,15 @@ func (mb *MessageBus) Request[T any](address string, args ...any) (T, error) {
 	}
 
 	var zero T
-	return zero, fmt.Errorf("Unable to convert backend result to T")
+	return zero, fmt.Errorf("Unable to convert message result to T")
 }
 
+// TODO: Need another func that accepts args as JSON
+// string which we parse.
+
 func (mb *MessageBus) request(address string, args ...any) (v any, e error) {
+	fmt.Println("[Message] " + address)
+
 	handler, ok := mb.handlers.Get(address)
 	if !ok {
 		return nil, errors.New("No message handler at address: " + address)
@@ -112,7 +117,7 @@ func (mb *MessageBus) request(address string, args ...any) (v any, e error) {
 
 	defer func() {
 		if r := recover(); r != nil {
-			e = fmt.Errorf("Panic from backend handler with address '%s': %v", address, r)
+			e = fmt.Errorf("Panic from message handler with address '%s': %v", address, r)
 		}
 	}()
 
@@ -197,6 +202,52 @@ func validateArgsLength(typ reflect.Type, size int) error {
 	return nil
 }
 
+/*
+func parseJsonMessages(
+
+	funcTyp reflect.Type,
+	jsonArgs []json.RawMessage,
+
+	) ([]reflect.Value, error) {
+		args := make([]reflect.Value, len(jsonArgs))
+
+		for i, arg := range jsonArgs {
+			val := createPointerValueToParam(funcTyp, i)
+
+			e := json.Unmarshal(arg, val.Interface())
+			if e == nil {
+				// Elem() because we're using ValueOf pointer.
+				args[i] = val.Elem()
+				continue
+			}
+
+			return nil, sin.Fmt(
+				"JSON array argument index %d",
+				i,
+			).Wrap(e)
+		}
+
+		return args, nil
+	}
+
+func createPointerValueToParam(
+
+	funcTyp reflect.Type,
+	idx int,
+
+	) reflect.Value {
+		lastParamIdx := funcTyp.NumIn() - 1
+		var paramTyp reflect.Type
+
+		if funcTyp.IsVariadic() && idx >= lastParamIdx {
+			paramTyp = funcTyp.In(lastParamIdx).Elem()
+		} else {
+			paramTyp = funcTyp.In(idx)
+		}
+
+		return reflect.New(paramTyp)
+	}
+*/
 func callWithValues(
 	f reflect.Value,
 	args []reflect.Value,

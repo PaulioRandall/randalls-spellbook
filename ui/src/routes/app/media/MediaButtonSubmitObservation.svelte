@@ -16,7 +16,7 @@
 			Description: textareaSvox.text,
 		}
 
-		Go('AddObservation', ob)
+		AppRequest('AddObservation', ob)
 			.then(() => textareaSvox.setText(''))
 			.catch(console.error)
 	}

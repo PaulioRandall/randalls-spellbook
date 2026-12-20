@@ -6,17 +6,17 @@
 	let mediaList = $state([])
 
 	onMount(() => {
-		Go.Event('test', 'Lisa needs braces!')
+		AppEvent('test', 'Lisa needs braces!')
 	})
 
 	function deleteMedia(event) {
-		AppBackendCall('Project.DeleteMedia', this.EntityId) //
+		AppRequest('Project.DeleteMedia', this.EntityId) //
 			.then(updateMediaList)
 			.catch(console.error)
 	}
 
 	function updateMediaList() {
-		AppBackendCall('Project.ListMedia') //
+		AppRequest('Project.ListMedia') //
 			.then((result) => (mediaList = result))
 			.catch(console.error)
 	}

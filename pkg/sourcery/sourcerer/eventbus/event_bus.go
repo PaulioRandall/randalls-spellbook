@@ -53,7 +53,7 @@ func New(webview WebView) (*EventBus, error) {
 
 	webview.Init(`
 		AppEvent = function(eventType, ...args) {
-			for (const [entry, rod] of _events_listeners) {
+			for (const [entry, rod] of _eventbus_listeners) {
 				if (entry.eventType !== eventType) {
 					continue;
 				}

@@ -16,7 +16,7 @@
 			Description: textareaSvox.text,
 		}
 
-		AppBackendCall('Project.AddObservation', ob)
+		AppRequest('Project.AddObservation', ob)
 			.then(() => textareaSvox.setText(''))
 			.catch(console.error)
 	}

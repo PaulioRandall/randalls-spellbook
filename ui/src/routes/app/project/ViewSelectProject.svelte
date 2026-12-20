@@ -20,7 +20,7 @@
 	}
 
 	function onPick(path) {
-		AppBackendCall('Project.Open', path)
+		AppRequest('Project.Open', path)
 			.then(() => enableTab('mediaList', true))
 			.then(() => gotoTab('mediaList'))
 			.catch(console.error)
@@ -28,7 +28,7 @@
 
 	function openTestProject() {
 		// TEMP
-		AppBackendCall('Project.Open', './testproject/data.sqlite')
+		AppRequest('Project.Open', './testproject/data.sqlite')
 			.then(() => enableTab('mediaList', true))
 			.then(() => gotoTab('mediaList'))
 			.catch(console.error)

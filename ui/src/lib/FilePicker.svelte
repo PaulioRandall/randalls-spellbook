@@ -12,7 +12,7 @@
 	}
 
 	async function queryDir(path) {
-		dir = await AppBackendCall('FilePicker.ListFilesInDir', path) //
+		dir = await AppRequest('FilePicker.ListFilesInDir', path) //
 			.catch(console.error)
 	}
 

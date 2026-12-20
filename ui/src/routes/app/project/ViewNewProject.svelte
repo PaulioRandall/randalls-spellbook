@@ -33,7 +33,7 @@
 			return
 		}
 
-		AppBackendCall('Project.Open', path)
+		AppRequest('Project.Open', path)
 			.then(() => enableTab('mediaList', true))
 			.then(() => gotoTab('mediaList'))
 			.catch(console.error)
@@ -68,7 +68,7 @@
 
 	function isPathValid() {
 		if (filename.trim() && folder.trim()) {
-			return Go('FilePicker.DoesFileExist', path)
+			return AppRequest('FilePicker.DoesFileExist', path)
 		}
 		return false
 	}
