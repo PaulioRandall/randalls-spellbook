@@ -79,15 +79,9 @@ func ExampleNeedleInHaystack_FindNext() {
 	alice, bob, charlie
 `
 
-	var matches []NeedleInHaystack
-
 	nih := Find(haystack, "bob", 0)
-	for nih.IsMatch() {
-		matches = append(matches, nih)
-		nih = nih.FindNext()
-	}
 
-	for i, nih := range matches {
+	for i, nih := range nih.Range() {
 		fmt.Printf(
 			"[%d] line: %d [%d:%d]\n",
 			i,

@@ -2,6 +2,7 @@ package nidoking
 
 import (
 	"fmt"
+	"iter"
 	"strings"
 )
 
@@ -340,6 +341,21 @@ func (nih NeedleInHaystack) FindNext() NeedleInHaystack {
 		nih.Pattern,
 		nih.End,
 	)
+}
+
+// Range returns an iterator over the current and
+// remaining matches. Range may only be used to obtain the
+// instances of needles within the original recieving
+// haystack; changes to iterated items are ignored because
+// they are passed by value.
+func (nih NeedleInHaystack) Range() iter.Seq2[int, NeedleInHaystack] {
+	return func(yield func(int, NeedleInHaystack) bool) {
+		for i := 0; nih.IsMatch(); i, nih = i+1, nih.FindNext() {
+			if !yield(i, nih) {
+				return
+			}
+		}
+	}
 }
 
 func (nih NeedleInHaystack) replacement(
