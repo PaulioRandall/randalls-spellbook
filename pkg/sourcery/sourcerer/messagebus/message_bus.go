@@ -1,6 +1,8 @@
 package messagebus
 
 import (
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"reflect"
@@ -55,6 +57,7 @@ var (
 // WebView functions needed.
 type WebView interface {
 	Bind(jsFuncName string, goFunc any) error
+	Init(js string)
 }
 
 // MessageBus provides synchronous one-to-one JS to Go
@@ -69,8 +72,21 @@ func New(webview WebView) (*MessageBus, error) {
 		handlers: mutexmap.New[string, any](),
 	}
 
-	e := webview.Bind("AppRequest", mb.request)
-	return mb, e
+	e := webview.Bind("_messagebus_requestFromJs", mb.requestFromJs)
+	if e != nil {
+		return nil, e
+	}
+
+	webview.Init(`
+		AppRequest = function(address, ...args) {
+			return _messagebus_requestFromJs(
+				address,
+				JSON.stringify(args),
+			);
+		};
+	`)
+
+	return mb, nil
 }
 
 // Recieve registers a handler to an address. Panic ensues
@@ -104,12 +120,7 @@ func (mb *MessageBus) Request[T any](address string, args ...any) (T, error) {
 	return zero, fmt.Errorf("Unable to convert message result to T")
 }
 
-// TODO: Need another func that accepts args as JSON
-// string which we parse.
-
 func (mb *MessageBus) request(address string, args ...any) (v any, e error) {
-	fmt.Println("[Message] " + address)
-
 	handler, ok := mb.handlers.Get(address)
 	if !ok {
 		return nil, errors.New("No message handler at address: " + address)
@@ -202,52 +213,106 @@ func validateArgsLength(typ reflect.Type, size int) error {
 	return nil
 }
 
-/*
+func (mb *MessageBus) requestFromJs(address string, jsonArgs string) (v any, e error) {
+	handler, ok := mb.handlers.Get(address)
+	if !ok {
+		return nil, errors.New("No message handler at address: " + address)
+	}
+
+	defer func() {
+		if r := recover(); r != nil {
+			e = fmt.Errorf("Panic from message handler with address '%s': %v", address, r)
+		}
+	}()
+
+	argVals, e := parseJsonArgs(handler, jsonArgs)
+	if e != nil {
+		return nil, e
+	}
+
+	handlerVal := reflect.ValueOf(handler)
+	vAny, e := callWithValues(handlerVal, argVals)
+	if e != nil {
+		return nil, e
+	}
+
+	if vAny == nil {
+		return nil, nil
+	}
+
+	return vAny, e
+}
+
+func parseJsonArgs(
+	f any,
+	jsonStr string,
+) ([]reflect.Value, error) {
+	typ := reflect.TypeOf(f)
+
+	var jsonArgs []jsontext.Value
+	e := json.Unmarshal([]byte(jsonStr), &jsonArgs)
+	if e != nil {
+		return nil, ErrBadJsonString.Wrap(e)
+	}
+
+	e = validateArgsLength(typ, len(jsonArgs))
+	if e != nil {
+		return nil, ErrArgMismatch.Wrap(e)
+	}
+
+	if len(jsonArgs) == 0 {
+		return nil, nil
+	}
+
+	args, e := parseJsonMessages(typ, jsonArgs)
+	if e != nil {
+		return nil, ErrBadJsonString.Wrap(e)
+	}
+
+	return args, nil
+}
+
 func parseJsonMessages(
-
 	funcTyp reflect.Type,
-	jsonArgs []json.RawMessage,
+	jsonArgs []jsontext.Value,
+) ([]reflect.Value, error) {
+	args := make([]reflect.Value, len(jsonArgs))
 
-	) ([]reflect.Value, error) {
-		args := make([]reflect.Value, len(jsonArgs))
+	for i, arg := range jsonArgs {
+		val := createPointerValueToParam(funcTyp, i)
 
-		for i, arg := range jsonArgs {
-			val := createPointerValueToParam(funcTyp, i)
-
-			e := json.Unmarshal(arg, val.Interface())
-			if e == nil {
-				// Elem() because we're using ValueOf pointer.
-				args[i] = val.Elem()
-				continue
-			}
-
-			return nil, sin.Fmt(
-				"JSON array argument index %d",
-				i,
-			).Wrap(e)
+		e := json.Unmarshal(arg, val.Interface())
+		if e == nil {
+			// Elem() because we're using ValueOf pointer.
+			args[i] = val.Elem()
+			continue
 		}
 
-		return args, nil
+		return nil, sin.Fmt(
+			"JSON array argument index %d",
+			i,
+		).Wrap(e)
 	}
+
+	return args, nil
+}
 
 func createPointerValueToParam(
-
 	funcTyp reflect.Type,
 	idx int,
+) reflect.Value {
+	lastParamIdx := funcTyp.NumIn() - 1
+	var paramTyp reflect.Type
 
-	) reflect.Value {
-		lastParamIdx := funcTyp.NumIn() - 1
-		var paramTyp reflect.Type
-
-		if funcTyp.IsVariadic() && idx >= lastParamIdx {
-			paramTyp = funcTyp.In(lastParamIdx).Elem()
-		} else {
-			paramTyp = funcTyp.In(idx)
-		}
-
-		return reflect.New(paramTyp)
+	if funcTyp.IsVariadic() && idx >= lastParamIdx {
+		paramTyp = funcTyp.In(lastParamIdx).Elem()
+	} else {
+		paramTyp = funcTyp.In(idx)
 	}
-*/
+
+	return reflect.New(paramTyp)
+}
+
 func callWithValues(
 	f reflect.Value,
 	args []reflect.Value,

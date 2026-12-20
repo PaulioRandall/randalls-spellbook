@@ -44,7 +44,7 @@ func New(webview WebView) (*EventBus, error) {
 			} catch (e) {
 				console.error(e);
 			} finally {
-				_eventbus_eventProcessed();
+				_eventbus_eventProcessed().catch(console.error);
 			}
 		};
 	`)

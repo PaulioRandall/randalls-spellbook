@@ -18,6 +18,7 @@
 	let description = $state('')
 	let descriptionError = $state('')
 
+	let pickedPath = $state('')
 	let localPath = $state('')
 	let localPathError = $state('')
 
@@ -26,20 +27,14 @@
 	}
 
 	function fileSelected(path) {
-		localPath = path
+		console.log(path, name)
 
 		if (!name.trim()) {
-			name = extractNameFromLocalPath(localPath)
-			name = capitalise(name)
+			// Filename only
+			name = path.split(/[\/\\]/).pop()
+			// Captical first letter
+			name = name[0].toUpperCase() + name.slice(1)
 		}
-	}
-
-	function extractNameFromLocalPath(localPath) {
-		return localPath.split(/[\\/]/).pop().split('.')[0]
-	}
-
-	function capitalise(s) {
-		return s[0].toUpperCase() + s.slice(1)
 	}
 
 	function submit() {
@@ -48,10 +43,10 @@
 		}
 
 		const media = {
-			mediaType, //
-			name,
-			description,
-			localPath,
+			MediaType: mediaType, //
+			Name: name,
+			Description: description,
+			LocalPath: localPath,
 		}
 
 		AppRequest('Project.AddMedia', media)
@@ -62,11 +57,6 @@
 	}
 
 	function validateFields() {
-		mediaTypeError = ''
-		nameError = ''
-		descriptionError = ''
-		localPathError = ''
-
 		mediaType = mediaType.trim()
 		name = name.trim()
 		description = description.trim()
@@ -74,18 +64,22 @@
 
 		if (!mediaType) {
 			mediaTypeError = 'Select a media type'
-		}
-
-		if (!Object.hasOwn(mediaTypes, mediaType)) {
+		} else if (!Object.hasOwn(mediaTypes, mediaType)) {
 			mediaTypeError = 'Select a media type. The one provided is invalid.'
+		} else {
+			mediaTypeError = ''
 		}
 
 		if (!name) {
 			nameError = 'Name the new media'
+		} else {
+			nameError = ''
 		}
 
 		if (!localPath) {
 			localPathError = 'Select a media file'
+		} else {
+			localPathError = ''
 		}
 
 		return (
@@ -124,6 +118,7 @@
 			label="Local path"
 			name="local-path"
 			bind:value={localPath}
+			onPick={fileSelected}
 			error={localPathError} />
 
 		<Button type="submit" onclick={submit}>Submit</Button>

@@ -13,7 +13,6 @@
 	class:media-video-loaded={mediaSvox.loaded}
 	width="320"
 	height="240"
-	title={media?.Name}
 	alt={media?.Description}
 	onclick={() => mediaSvox.playPause()}>
 	{#if !media}

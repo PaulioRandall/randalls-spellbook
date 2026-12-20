@@ -12,6 +12,7 @@
 		name = '',
 		value = $bindable(''),
 		error = '',
+		onPick = null, // (path) => {}
 	} = $props()
 
 	let filePicker = null
@@ -20,8 +21,9 @@
 		filePicker.open()
 	}
 
-	function onPick(path) {
+	function onFilePick(path) {
 		value = path
+		onPick?.(path)
 	}
 </script>
 
@@ -32,5 +34,5 @@
 
 	<InputText readonly {name} bind:value />
 
-	<FilePicker bind:this={filePicker} {folder} {onPick} />
+	<FilePicker bind:this={filePicker} {folder} onPick={onFilePick} />
 </FormField>

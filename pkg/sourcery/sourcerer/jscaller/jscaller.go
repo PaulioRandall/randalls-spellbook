@@ -49,7 +49,7 @@ func New(webview WebView, timeout time.Duration) (*JsCaller, error) {
 	)
 
 	webview.Init(`
-		function _jscaller_callFunc(func, args, callId) {
+		_jscaller_callFunc = function(func, args, callId) {
 			let result = null;
 			let err = null;
 
@@ -59,7 +59,8 @@ func New(webview WebView, timeout time.Duration) (*JsCaller, error) {
 				console.error(e)
 				err = e.name + ": " + e.message;
 			} finally {
-				_jscaller_returnResult(callId, result, err);
+				_jscaller_returnResult(callId, result, err)
+					.catch(console.error);
 			}
 		}
 	`)
