@@ -16,9 +16,14 @@ import (
 
 // WebView functions needed.
 type WebView interface {
-	Bind(jsName string, goFunc any) error
+	// Bind binds a function that is called with the result
+	// of calling the user's fucntion.
+	Bind(jsFuncName string, goFunc any) error
+
+	// Eval is used to register a function that calls the
+	// user's requested function wrapped in a
+	// try-catch-finally block.
 	Eval(js string)
-	Init(js string)
 }
 
 type callResult struct {
@@ -47,8 +52,8 @@ func New(webview WebView, timeout time.Duration) (*JsCaller, error) {
 		jc.returnResult,
 	)
 
-	webview.Init(`
-		_jscaller_callFunc = function(func, args, callId) {
+	webview.Eval(`
+		function _jscaller_callFunc(func, args, callId) {
 			let result = null;
 			let err = null;
 

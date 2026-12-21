@@ -15,11 +15,6 @@ type WebView interface {
 	// listeners have been called on the JS side.
 	Bind(jsName string, goFunc any) error
 
-	// Init is used within [New] to setup JS user functions
-	// and associated code that manages listener registration
-	// and event dispatch.
-	Init(js string)
-
 	// Eval is used to call JS side listeners for each event.
 	Eval(js string)
 }
@@ -48,9 +43,12 @@ func New(webview WebView) (*EventBus, error) {
 	eb := &EventBus{webview: webview}
 	eb.eventQueue = queue.NewProcessQueue(eb.processEvent)
 
-	webview.Bind("_eventbus_eventProcessed", eb.eventProcessed)
+	e := webview.Bind("_eventbus_eventProcessed", eb.eventProcessed)
+	if e != nil {
+		return nil, e
+	}
 
-	webview.Init(`
+	webview.Eval(`
 		function _eventbus_goAppEvent(eventType, args) {
 			try {
 				AppEvent(eventType, ...args);
@@ -62,9 +60,9 @@ func New(webview WebView) (*EventBus, error) {
 		};
 	`)
 
-	webview.Init(`_eventbus_listeners = new Map();`)
+	webview.Eval(`_eventbus_listeners = new Map();`)
 
-	webview.Init(`
+	webview.Eval(`
 		AppEvent = function(eventType, ...args) {
 			for (const [entry, rod] of _eventbus_listeners) {
 				if (entry.eventType !== eventType) {
@@ -84,19 +82,19 @@ func New(webview WebView) (*EventBus, error) {
 		};
 	`)
 
-	webview.Init(`
+	webview.Eval(`
 		AppEventOn = function(eventType, listener) {
 			_eventbus_listeners.set({ eventType, listener }, false);
 		};
 	`)
 
-	webview.Init(`
+	webview.Eval(`
 		AppEventOnce = function(eventType, listener) {
 			_eventbus_listeners.set({ eventType, listener }, true);
 		};
 	`)
 
-	webview.Init(`
+	webview.Eval(`
 		AppEventOff = function(eventType, listener) {
 			_eventbus_listeners.delete({ eventType, listener });
 		};

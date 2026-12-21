@@ -60,7 +60,7 @@ type WebView interface {
 
 	// Init is used to create a global user function that
 	// performs the request.
-	Init(js string)
+	Eval(js string)
 }
 
 // MessageBus provides synchronous one-to-one JS to Go
@@ -80,8 +80,8 @@ func New(webview WebView) (*MessageBus, error) {
 		return nil, e
 	}
 
-	webview.Init(`
-		AppRequest = function(address, ...args) {
+	webview.Eval(`
+		function AppRequest(address, ...args) {
 			return _messagebus_requestFromJs(
 				address,
 				JSON.stringify(args),

@@ -44,10 +44,6 @@ type appWebView interface {
 	// Navigate opens the specified URL within the WebView.
 	Navigate(url string)
 
-	// Init executes the passed JS code before window.onload
-	// on every page load.
-	Init(js string)
-
 	// Eval executes the passed JS code asynchronously.
 	Eval(js string)
 
