@@ -9,9 +9,8 @@ import (
 )
 
 func Run(ui fs.FS) {
-	//w := webview.New(true)
-	//w.SetTitle("Randall's Spellbook")
-	//w.SetSize(1000, 720, webview.HintNone)
+	AppTitle("Randall's Spellbook")
+	AppSize(1000, 720, HintNone)
 
 	AppServerHandler("/", http.FileServerFS(ui))
 	AppServerFunc("/media/", ServeMedia)

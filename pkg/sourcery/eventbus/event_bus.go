@@ -9,8 +9,6 @@ import (
 	"github.com/PaulioRandall/randalls-spellbook/pkg/queue"
 )
 
-// TODO: Needs testing
-
 // WebView functions needed.
 type WebView interface {
 	// Bind binds a function used to signal when all event

@@ -14,8 +14,6 @@ import (
 	"github.com/PaulioRandall/randalls-spellbook/pkg/mutexmap"
 )
 
-// TODO: Needs testing
-
 // WebView functions needed.
 type WebView interface {
 	Bind(jsName string, goFunc any) error

@@ -11,8 +11,6 @@ import (
 	"github.com/PaulioRandall/randalls-spellbook/pkg/sin"
 )
 
-// TODO: Needs testing
-
 var (
 	// ErrNotFunc occurs when validation fails because the
 	// passed value being validated is not a function.
