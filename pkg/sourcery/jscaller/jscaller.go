@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"reflect"
 	"time"
 
 	"github.com/google/uuid"
@@ -54,7 +55,7 @@ func New(webview WebView, timeout time.Duration) (*JsCaller, error) {
 			let err = null;
 
 			try {
-				result = func(...args);
+				result = window[func](...args);
 			} catch (e) {
 				console.error(e)
 				err = e.name + ": " + e.message;
@@ -111,7 +112,7 @@ func (jc *JsCaller) WaitForEmpty() {
 
 func (jc *JsCaller) sendToJs(funcName, jsonArgs, callId string) {
 	js := fmt.Sprintf(
-		`_jscaller_callFunc(%s, JSON.parse(%q), %s)`,
+		`_jscaller_callFunc(%q, JSON.parse(%q), %q)`,
 		funcName,
 		jsonArgs,
 		callId,
@@ -174,11 +175,18 @@ func parseValue[T any](v any) (T, error) {
 		return zero, nil
 	}
 
-	// Can we convert it to T?
-	if v, ok := v.(T); ok {
-		return v, nil
+	expType := reflect.TypeOf(zero)
+	actVal := reflect.ValueOf(v)
+
+	if !actVal.CanConvert(expType) {
+		return zero, fmt.Errorf(
+			"Cannot convert JS call result %q to %q (T)",
+			actVal.Type().Name(),
+			expType.Name(),
+		)
 	}
 
-	e := errors.New("Could not convert JS result to T")
-	return zero, e
+	actVal = actVal.Convert(expType)
+	result, _ := actVal.Interface().(T)
+	return result, nil
 }

@@ -53,7 +53,7 @@ func New(webview WebView) (*EventBus, error) {
 	webview.Bind("_eventbus_eventProcessed", eb.eventProcessed)
 
 	webview.Init(`
-		_eventbus_goAppEvent = function(eventType, args) {
+		function _eventbus_goAppEvent(eventType, args) {
 			try {
 				AppEvent(eventType, ...args);
 			} catch (e) {
@@ -162,7 +162,7 @@ func (eb *EventBus) processEvent(ev eventEntry) {
 	}
 
 	js := fmt.Sprintf(
-		`_eventbus_goAppEvent(%s, JSON.Parse(%s))`,
+		`_eventbus_goAppEvent(%q, JSON.parse(%q))`,
 		ev.eventType,
 		string(jsonByteArgs),
 	)
