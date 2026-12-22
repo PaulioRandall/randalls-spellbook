@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html>
+	<body>
+		
+		<h1>Sourcery</h1>
+
+		<h2>Send a message</h2>
+		<input id="message-input" placeholder="Your message">
+		<br>
+		<button onclick="sendMessage()">Send Message</button>
+		
+		<hr/>
+
+		<h2>Message History</h2>
+		<button onclick="clearMessageHistory()">Clear History</button>
+		<div id="message-history"></div>
+
+		<script>
+			AppEventOn("new-message", (m) => {
+				console.log("Latest message:", m)
+			})
+
+			AppEventOn("messages-updated", (history) => {
+				const historyDiv = document.getElementById("message-history")
+				historyDiv.innerHTML = ''
+
+				for (const msg of history) {
+					const container = document.createElement("div")
+					const time = document.createElement("strong")
+					const linefeed = document.createElement("br")
+					const text = document.createElement("span")
+
+					time.innerHTML = msg.Time
+					text.innerHTML = msg.Text
+
+					container.append(time, linefeed, text)
+					historyDiv.prepend(container)
+				}
+			})
+
+			function sendMessage() {
+				const input = document.getElementById("message-input")
+				AppRequest("broadcastMessage", input.value || "")
+					.catch(console.error)
+			};
+
+			function clearMessageHistory() {
+				AppRequest("clearMessageHistory").catch(console.error)
+			}
+		</script>
+	</body>
+</html>

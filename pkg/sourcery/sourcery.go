@@ -40,6 +40,10 @@ type appWebView interface {
 	// Navigate opens the specified URL within the WebView.
 	Navigate(url string)
 
+	// Init executse the passed JS code on every page load,
+	// before window.onload is called.
+	Init(js string)
+
 	// Eval executes the passed JS code asynchronously.
 	Eval(js string)
 
@@ -194,17 +198,13 @@ func tearDown() {
 	defer states.SetGreen("shutdown")
 	defer activeFeatures.SetRed()
 
-	if activeFeatures.AnyGreens("eventBus") {
-		eventBus.Shutdown()
-		eventBus.WaitForShutdown()
-	}
-
 	if activeFeatures.AnyGreens("webServer") {
 		e := webServer.Shutdown()
 		if e != nil {
 			log.Println(e)
 		}
 		webServer.WaitForShutdown()
+		println("Web server shutdown")
 	}
 
 	if activeFeatures.AnyGreens("webview") {

@@ -15,6 +15,10 @@ type WebView interface {
 	// listeners have been called on the JS side.
 	Bind(jsName string, goFunc any) error
 
+	// Init is used to setup listener subscription and
+	// calling on the JS side.
+	Init(js string)
+
 	// Eval is used to call JS side listeners for each event.
 	Eval(js string)
 }
@@ -29,7 +33,7 @@ type eventEntry struct {
 type EventBus struct {
 	webview    WebView
 	eventQueue *queue.ProcessQueue[eventEntry]
-	eventDone  chan bool
+	eventDone  chan struct{}
 }
 
 // New returns a new event bus. As part of creating the
@@ -48,21 +52,9 @@ func New(webview WebView) (*EventBus, error) {
 		return nil, e
 	}
 
-	webview.Eval(`
-		function _eventbus_goAppEvent(eventType, args) {
-			try {
-				AppEvent(eventType, ...args);
-			} catch (e) {
-				console.error(e);
-			} finally {
-				_eventbus_eventProcessed().catch(console.error);
-			}
-		};
-	`)
+	webview.Init(`_eventbus_listeners = new Map();`)
 
-	webview.Eval(`_eventbus_listeners = new Map();`)
-
-	webview.Eval(`
+	webview.Init(`
 		AppEvent = function(eventType, ...args) {
 			for (const [entry, rod] of _eventbus_listeners) {
 				if (entry.eventType !== eventType) {
@@ -82,21 +74,33 @@ func New(webview WebView) (*EventBus, error) {
 		};
 	`)
 
-	webview.Eval(`
+	webview.Init(`
 		AppEventOn = function(eventType, listener) {
 			_eventbus_listeners.set({ eventType, listener }, false);
 		};
 	`)
 
-	webview.Eval(`
+	webview.Init(`
 		AppEventOnce = function(eventType, listener) {
 			_eventbus_listeners.set({ eventType, listener }, true);
 		};
 	`)
 
-	webview.Eval(`
+	webview.Init(`
 		AppEventOff = function(eventType, listener) {
 			_eventbus_listeners.delete({ eventType, listener });
+		};
+	`)
+
+	webview.Init(`
+		function _eventbus_goAppEvent(eventType, args) {
+			try {
+				AppEvent(eventType, ...args);
+			} catch (e) {
+				console.error(e);
+			} finally {
+				_eventbus_eventProcessed().catch(console.error);
+			}
 		};
 	`)
 
@@ -134,18 +138,13 @@ func (eb *EventBus) EventAwait(eventType string, args ...any) {
 	})
 }
 
-// Shutdown permanently stops the event bus.
-func (eb *EventBus) Shutdown() {
-	eb.eventQueue.Halt()
-}
-
-// WaitForShutdown suspends execution until the event bus
-// has shutdown.
-func (eb *EventBus) WaitForShutdown() {
-	eb.eventQueue.WaitOnProcessing()
-}
-
 func (eb *EventBus) processEvent(ev eventEntry) {
+	defer func() {
+		if r := recover(); r != nil {
+			log.Println(r)
+		}
+	}()
+
 	jsonByteArgs, e := json.Marshal(
 		ev.args,
 		jsontext.EscapeForJS(true),
@@ -163,10 +162,11 @@ func (eb *EventBus) processEvent(ev eventEntry) {
 		string(jsonByteArgs),
 	)
 
+	eb.eventDone = make(chan struct{})
 	eb.webview.Eval(js)
 	<-eb.eventDone
 }
 
-func (eb *EventBus) eventProcessed(err any) {
-	eb.eventDone <- true
+func (eb *EventBus) eventProcessed() {
+	close(eb.eventDone)
 }

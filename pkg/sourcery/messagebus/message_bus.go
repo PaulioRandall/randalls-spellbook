@@ -58,9 +58,9 @@ type WebView interface {
 	// packaged requests to the backend.
 	Bind(jsFuncName string, goFunc any) error
 
-	// Init is used to create a global user function that
-	// performs the request.
-	Eval(js string)
+	// Init is used to setup AppRequest function on the user
+	// side.
+	Init(js string)
 }
 
 // MessageBus provides synchronous one-to-one JS to Go
@@ -80,7 +80,7 @@ func New(webview WebView) (*MessageBus, error) {
 		return nil, e
 	}
 
-	webview.Eval(`
+	webview.Init(`
 		function AppRequest(address, ...args) {
 			return _messagebus_requestFromJs(
 				address,
