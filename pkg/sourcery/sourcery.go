@@ -6,6 +6,9 @@ import (
 	"net/http"
 	"sync"
 
+	// We should be able to swap this for another engine.
+	// However, other engines fail to Init js. Perhaps
+	// they only allow one Init?
 	engine "github.com/PaulioRandall/go-webview"
 	_ "github.com/PaulioRandall/go-webview/embedded"
 
@@ -32,7 +35,7 @@ type appWebView interface {
 	Destroy()
 
 	// SetSize sets the size of the webview.
-	SetSize(optionWidth, optionHeight int, optionHint Hint)
+	SetSize(optionWidth, optionHeight int, optionHint AppHint)
 
 	// SetTitle sets the window optionTitle.
 	SetTitle(optionTitle string)
@@ -58,20 +61,20 @@ type AppHint = engine.Hint
 
 const (
 	// HintNone interprets provided width and height as
-	// the window's default size. 
-	AppHintNone  AppHint = engine.HintNone
-	
+	// the window's default size.
+	AppHintNone AppHint = engine.HintNone
+
 	// HintFixed interprets width and height fized, unable
 	// to be changed by the end user.
-	AppHintFixed      = engine.HintFixed
+	AppHintFixed = engine.HintFixed
 
 	// HintMin interprets width and height as minimum size
 	// of the window.
-	AppHintMin        = engine.HintMin
+	AppHintMin = engine.HintMin
 
 	// HintMax interprets width and height as maximum size
 	// of the window.
-	AppHintMax        = engine.HintMax
+	AppHintMax = engine.HintMax
 )
 
 var (
@@ -92,7 +95,7 @@ var (
 
 	optionWidth  = 800
 	optionHeight = 600
-	optionHint   = HintNone
+	optionHint   = AppHintNone
 	optionTitle  = "Technotelicomnicon"
 
 	webview    appWebView
@@ -145,7 +148,7 @@ func setup(debug bool) {
 	webview.SetTitle(optionTitle)
 	optionWidth = 800
 	optionHeight = 600
-	optionHint = HintNone
+	optionHint = AppHintNone
 	optionTitle = "Technotelicomnicon"
 	activeFeatures.SetGreen("webview")
 
@@ -204,7 +207,6 @@ func tearDown() {
 			log.Println(e)
 		}
 		webServer.WaitForShutdown()
-		println("Web server shutdown")
 	}
 
 	if activeFeatures.AnyGreens("webview") {
@@ -294,6 +296,18 @@ func AppServerFunc(path string, handler http.HandlerFunc) {
 	} else {
 		servers[path] = http.HandlerFunc(handler)
 	}
+}
+
+// AppServerHost returns the server base URL. Will be empty
+// if the server is not running.
+func AppServerHost() string {
+	mutex.RLock()
+	defer mutex.RUnlock()
+
+	if webServer != nil {
+		return webServer.Host()
+	}
+	return ""
 }
 
 // AppSize sets the size of the webview window.

@@ -10,7 +10,7 @@ import (
 
 func Run(ui fs.FS) {
 	AppTitle("Randall's Spellbook")
-	AppSize(1000, 720, HintNone)
+	AppSize(1000, 720, AppHintNone)
 
 	AppServerHandler("/", http.FileServerFS(ui))
 	AppServerFunc("/media/", ServeMedia)

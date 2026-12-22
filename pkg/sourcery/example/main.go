@@ -24,6 +24,8 @@ func main() {
 	// i.e. index.html.
 	AppServerHandler("/", http.FileServerFS(ui))
 
+	AppTitle("Example App")
+
 	if e := AppRun(true); e != nil {
 		log.Fatal(e)
 	}

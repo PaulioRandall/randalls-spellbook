@@ -157,7 +157,7 @@ func (eb *EventBus) processEvent(ev eventEntry) {
 	}
 
 	js := fmt.Sprintf(
-		`_eventbus_goAppEvent(%q, JSON.parse(%q))`,
+		`_eventbus_goAppEvent(%q, JSON.parse(%q));`,
 		ev.eventType,
 		string(jsonByteArgs),
 	)

@@ -7,25 +7,31 @@ import (
 
 	engine "github.com/PaulioRandall/go-webview"
 	_ "github.com/PaulioRandall/go-webview/embedded"
-
-	"github.com/PaulioRandall/randalls-spellbook/pkg/synk"
 )
 
 func Test_EventBus_1(t *testing.T) {
-	webview := engine.New(false)
-	loaded := synk.NewTrafficLight()
-	result := synk.NewTrafficLight()
+	webview := engine.New(true)
+	loaded := make(chan struct{})
+	result := make(chan struct{})
+	testResult := -1
 
 	// PageLoaded is called when script is executed.
-	e := webview.Bind("PageLoaded", loaded.SetGreen)
+	e := webview.Bind("AppPageLoaded", func() {
+		close(loaded)
+	})
 	require.NoError(t, e)
 
 	// ReturnTestResult is called from inside the test event
 	// listener.
-	testResult := -1
-	e = webview.Bind("ReturnResult", func(n int) {
+	e = webview.Bind("AppReturnResult", func(n int) {
 		testResult = n
-		result.SetGreen()
+		close(result)
+	})
+	require.NoError(t, e)
+
+	// PRINTLN
+	e = webview.Bind("Println", func(s string) {
+		println(s)
 	})
 	require.NoError(t, e)
 
@@ -37,20 +43,20 @@ func Test_EventBus_1(t *testing.T) {
 	webview.SetHtml(`
 <!DOCTYPE html>
 <html>
-	<body>
+	<body style="background: white;">
 		<h1>Test</h1>
 		<script>
-			AppEventOn("double_number", (n) => ReturnResult(n*2));
-			PageLoaded();
+			AppEventOn("double_number", (n) => AppReturnResult(n*2));
+			AppPageLoaded();
 		</script>
 	</body>
 </html>
 `)
 	go webview.Run()
 
-	<-loaded.Green()
+	<-loaded
 	eventBus.Event("double_number", 5)
-	<-result.Green()
+	<-result
 
 	require.Equal(t, 10, testResult)
 }
