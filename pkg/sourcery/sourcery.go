@@ -198,21 +198,18 @@ func tearDown() {
 	defer states.SetGreen("shutdown")
 	defer activeFeatures.SetRed()
 
-	if activeFeatures.AnyGreens("eventBus") {
-		eventBus.Shutdown()
-		eventBus.WaitForShutdown()
-	}
-
 	if activeFeatures.AnyGreens("webServer") {
 		e := webServer.Shutdown()
 		if e != nil {
 			log.Println(e)
 		}
 		webServer.WaitForShutdown()
+		println("Web server shutdown")
 	}
 
 	if activeFeatures.AnyGreens("jsCaller") {
 		jsCaller.WaitForEmpty()
+		println("JS caller empty")
 	}
 
 	if activeFeatures.AnyGreens("webview") {

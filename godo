@@ -24,6 +24,7 @@ printUsage() {
 	println "\t" "./godo [--noclear] cleanaudit" "\t\t" "clean -> tidy -> format -> test -> vet -> ui audit"
 	println "\t" "./godo [--noclear] dev       " "\t\t" "Build UI & start the app in dev mode"
 	println "\t" "./godo [--noclear] run       " "\t\t" "Starts the app in dev mode (when build not needed)"
+	println "\t" "./godo [--noclear] example   " "\t\t" "Runs the example"
 }
 
 println() {
@@ -148,6 +149,18 @@ if [[ "$1" == "run" ]]; then
 	godoTidy
 	godoFormat
 	godoRun
+	exit 0
+fi
+
+if [[ "$1" == "example" ]]; then
+	godoUiBuild
+	godoTidy
+	godoFormat
+	godoUiTest
+	godoTest
+	godoVet
+	godoUiBuildlessAudit
+	runCmd "go run ./pkg/sourcery/example/main.go -ldflags="-H windowsgui" ."
 	exit 0
 fi
 
