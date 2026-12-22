@@ -5,7 +5,6 @@ import (
 	"log"
 	"net/http"
 	"sync"
-	"time"
 
 	engine "github.com/PaulioRandall/go-webview"
 	_ "github.com/PaulioRandall/go-webview/embedded"
@@ -13,12 +12,9 @@ import (
 	"github.com/PaulioRandall/randalls-spellbook/pkg/synk"
 
 	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/eventbus"
-	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/jscaller"
 	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/messagebus"
 	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/server"
 )
-
-// TODO: Needs testing
 
 // appWebView listing Standard Go WebView functions used.
 type appWebView interface {
@@ -52,13 +48,26 @@ type appWebView interface {
 	Bind(jsFuncName string, goFunc any) error
 }
 
-type Hint = engine.Hint
+// AppHint used to determine how to interpret provided
+// window size.
+type AppHint = engine.Hint
 
 const (
-	HintNone  Hint = engine.HintNone
-	HintFixed      = engine.HintFixed
-	HintMin        = engine.HintMin
-	HintMax        = engine.HintMax
+	// HintNone interprets provided width and height as
+	// the window's default size. 
+	AppHintNone  AppHint = engine.HintNone
+	
+	// HintFixed interprets width and height fized, unable
+	// to be changed by the end user.
+	AppHintFixed      = engine.HintFixed
+
+	// HintMin interprets width and height as minimum size
+	// of the window.
+	AppHintMin        = engine.HintMin
+
+	// HintMax interprets width and height as maximum size
+	// of the window.
+	AppHintMax        = engine.HintMax
 )
 
 var (
@@ -75,7 +84,6 @@ var (
 		"webServer",
 		"messageBus",
 		"eventBus",
-		"jsCaller",
 	)
 
 	optionWidth  = 800
@@ -87,7 +95,6 @@ var (
 	webServer  *server.Server
 	messageBus *messagebus.MessageBus
 	eventBus   *eventbus.EventBus
-	jsCaller   *jscaller.JsCaller
 
 	responders = map[string]any{}
 	servers    = map[string]http.Handler{}
@@ -165,13 +172,6 @@ func setup(debug bool) {
 		panic(e)
 	}
 	activeFeatures.SetGreen("eventBus")
-
-	// --- JS Caller ---
-	jsCaller, e = jscaller.New(webview, time.Second)
-	if e != nil {
-		panic(e)
-	}
-	activeFeatures.SetGreen("jsCaller")
 }
 
 func runUnlocked() (e error) {
@@ -207,10 +207,6 @@ func tearDown() {
 		webServer.WaitForShutdown()
 	}
 
-	if activeFeatures.AnyGreens("jsCaller") {
-		jsCaller.WaitForEmpty()
-	}
-
 	if activeFeatures.AnyGreens("webview") {
 		webview.Destroy()
 		webview = nil
@@ -241,21 +237,6 @@ func AppEvent(eventType string, args ...any) {
 	}
 
 	eventBus.Event(eventType, args...)
-}
-
-// AppJsCall calls a global JavaScript function within the
-// webview with the passed arguments. The error must always
-// be checked as an error may occur due to timeout, an
-// error thrown in the JS, or while parsing the result.
-func AppJsCall[T any](funcName string, args ...any) (T, error) {
-	mutex.RLock()
-	defer mutex.RUnlock()
-
-	if jsCaller == nil {
-		panic("JS caller not setup yet")
-	}
-
-	return jsCaller.Call[T](funcName, args...)
 }
 
 // AppRequest sends a request to a registered Go function.
@@ -316,7 +297,7 @@ func AppServerFunc(path string, handler http.HandlerFunc) {
 }
 
 // AppSize sets the size of the webview window.
-func AppSize(width, height int, hint Hint) {
+func AppSize(width, height int, hint AppHint) {
 	mutex.RLock()
 	defer mutex.RUnlock()
 
