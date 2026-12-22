@@ -20,6 +20,11 @@ type WebView interface {
 	// of calling the user's fucntion.
 	Bind(jsFuncName string, goFunc any) error
 
+	// Init is used to setup a function that handles requests
+	// for function calls and ensures results and errors are
+	// returned.
+	Init(js string)
+
 	// Eval is used to register a function that calls the
 	// user's requested function wrapped in a
 	// try-catch-finally block.
@@ -52,7 +57,7 @@ func New(webview WebView, timeout time.Duration) (*JsCaller, error) {
 		jc.returnResult,
 	)
 
-	webview.Eval(`
+	webview.Init(`
 		function _jscaller_callFunc(func, args, callId) {
 			let result = null;
 			let err = null;
