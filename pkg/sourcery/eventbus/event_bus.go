@@ -11,6 +11,9 @@ import (
 
 // WebView functions needed.
 type WebView interface {
+	// Dispatch to dispatch Eval calls.
+	Dispatch(f func())
+
 	// Bind binds a function used to signal when all event
 	// listeners have been called on the JS side.
 	Bind(jsName string, goFunc any) error
@@ -39,6 +42,7 @@ type EventBus struct {
 // New returns a new event bus. As part of creating the
 // EventBus, the JS side is setup using [WebView.Bind] and
 // [WebView.Init]. [WebView.Eval] is used to fire events.
+// Only call this function from the main WebView thread.
 func New(webview WebView) (*EventBus, error) {
 	if webview == nil {
 		panic("WebView must not be nil")
@@ -55,7 +59,7 @@ func New(webview WebView) (*EventBus, error) {
 	webview.Init(`_eventbus_listeners = new Map();`)
 
 	webview.Init(`
-		AppEvent = function(eventType, ...args) {
+		function AppEvent(eventType, ...args) {
 			for (const [entry, rod] of _eventbus_listeners) {
 				if (entry.eventType !== eventType) {
 					continue;
@@ -75,19 +79,19 @@ func New(webview WebView) (*EventBus, error) {
 	`)
 
 	webview.Init(`
-		AppEventOn = function(eventType, listener) {
+		function AppEventOn(eventType, listener) {
 			_eventbus_listeners.set({ eventType, listener }, false);
 		};
 	`)
 
 	webview.Init(`
-		AppEventOnce = function(eventType, listener) {
+		function AppEventOnce(eventType, listener) {
 			_eventbus_listeners.set({ eventType, listener }, true);
 		};
 	`)
 
 	webview.Init(`
-		AppEventOff = function(eventType, listener) {
+		function AppEventOff(eventType, listener) {
 			_eventbus_listeners.delete({ eventType, listener });
 		};
 	`)
@@ -163,7 +167,9 @@ func (eb *EventBus) processEvent(ev eventEntry) {
 	)
 
 	eb.eventDone = make(chan struct{})
-	eb.webview.Eval(js)
+	eb.webview.Dispatch(func() {
+		eb.webview.Eval(js)
+	})
 	<-eb.eventDone
 }
 

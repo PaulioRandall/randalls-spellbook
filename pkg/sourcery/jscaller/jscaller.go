@@ -16,6 +16,9 @@ import (
 
 // WebView functions needed.
 type WebView interface {
+	// Dispatch to dispatch Eval calls.
+	Dispatch(f func())
+
 	// Bind binds a function that is called with the result
 	// of calling the user's fucntion.
 	Bind(jsFuncName string, goFunc any) error
@@ -44,7 +47,8 @@ type JsCaller struct {
 	inProgress *mutexmap.MutexMap[string, chan callResult]
 }
 
-// New returns a new JsCaller.
+// New returns a new JsCaller. Only call this function from
+// the main WebView thread.
 func New(webview WebView, timeout time.Duration) (*JsCaller, error) {
 	jc := &JsCaller{
 		timeout:    timeout,
@@ -126,7 +130,9 @@ func (jc *JsCaller) sendToJs(funcName, jsonArgs, callId string) {
 		callId,
 	)
 
-	jc.webview.Eval(js)
+	jc.webview.Dispatch(func() {
+		jc.webview.Eval(js)
+	})
 }
 
 func (jc *JsCaller) returnResult(callId string, val, err any) {

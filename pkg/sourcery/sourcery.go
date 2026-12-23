@@ -6,75 +6,11 @@ import (
 	"net/http"
 	"sync"
 
-	// We should be able to swap this for another engine.
-	// However, other engines fail to Init js. Perhaps
-	// they only allow one Init?
-	engine "github.com/PaulioRandall/go-webview"
-	_ "github.com/PaulioRandall/go-webview/embedded"
-
 	"github.com/PaulioRandall/randalls-spellbook/pkg/synk"
 
 	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/eventbus"
 	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/messagebus"
 	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/server"
-)
-
-// appWebView listing Standard Go WebView functions used.
-type appWebView interface {
-	// Run starts the WebView and returns once terminated.
-	Run()
-
-	// Terminate terminates the running webview.
-	Terminate()
-
-	// Dispatch runs the passed function on the webview's
-	// main thread.
-	Dispatch(f func())
-
-	// Destroy cleans up the WebView instance.
-	Destroy()
-
-	// SetSize sets the size of the webview.
-	SetSize(optionWidth, optionHeight int, optionHint AppHint)
-
-	// SetTitle sets the window optionTitle.
-	SetTitle(optionTitle string)
-
-	// Navigate opens the specified URL within the WebView.
-	Navigate(url string)
-
-	// Init executse the passed JS code on every page load,
-	// before window.onload is called.
-	Init(js string)
-
-	// Eval executes the passed JS code asynchronously.
-	Eval(js string)
-
-	// Bind binds a Go function to the named global JS
-	// variable.
-	Bind(jsFuncName string, goFunc any) error
-}
-
-// AppHint used to determine how to interpret provided
-// window size.
-type AppHint = engine.Hint
-
-const (
-	// HintNone interprets provided width and height as
-	// the window's default size.
-	AppHintNone AppHint = engine.HintNone
-
-	// HintFixed interprets width and height fized, unable
-	// to be changed by the end user.
-	AppHintFixed = engine.HintFixed
-
-	// HintMin interprets width and height as minimum size
-	// of the window.
-	AppHintMin = engine.HintMin
-
-	// HintMax interprets width and height as maximum size
-	// of the window.
-	AppHintMax = engine.HintMax
 )
 
 var (
@@ -143,7 +79,7 @@ func setup(debug bool) {
 	var e error
 
 	// --- WebView ---
-	webview = engine.New(debug)
+	webview = newWebView(debug)
 	webview.SetSize(optionWidth, optionHeight, optionHint)
 	webview.SetTitle(optionTitle)
 	optionWidth = 800
@@ -151,16 +87,6 @@ func setup(debug bool) {
 	optionHint = AppHintNone
 	optionTitle = "Technotelicomnicon"
 	activeFeatures.SetGreen("webview")
-
-	// --- Server ---
-	webServer = server.New()
-	for path, handler := range servers {
-		webServer.Handler(path, handler)
-	}
-	webServer.Start()
-	host := webServer.WaitForHost()
-	webview.Navigate("http://" + host)
-	activeFeatures.SetGreen("webServer")
 
 	// --- Message Bus ---
 	messageBus, e = messagebus.New(webview)
@@ -179,6 +105,20 @@ func setup(debug bool) {
 		panic(e)
 	}
 	activeFeatures.SetGreen("eventBus")
+
+	// --- Server ---
+	webServer = server.New()
+	for path, handler := range servers {
+		webServer.Handler(path, handler)
+	}
+	webServer.Start()
+	go func() {
+		host := webServer.WaitForHost()
+		webview.Dispatch(func() {
+			webview.Navigate("http://" + host)
+		})
+	}()
+	activeFeatures.SetGreen("webServer")
 }
 
 func runUnlocked() (e error) {

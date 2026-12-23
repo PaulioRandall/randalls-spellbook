@@ -69,7 +69,8 @@ type MessageBus struct {
 	handlers *mutexmap.MutexMap[string, any]
 }
 
-// New returns a new message bus.
+// New returns a new message bus. Only call this function
+// from the main WebView thread.
 func New(webview WebView) (*MessageBus, error) {
 	mb := &MessageBus{
 		handlers: mutexmap.New[string, any](),
