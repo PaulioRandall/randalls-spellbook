@@ -8,16 +8,16 @@ import (
 
 	engine "github.com/PaulioRandall/go-webview"
 	_ "github.com/PaulioRandall/go-webview/embedded"
-
-	"github.com/PaulioRandall/randalls-spellbook/pkg/synk"
 )
 
 func Test_JsCaller_1(t *testing.T) {
 	webview := engine.New(false)
-	loaded := synk.NewTrafficLight()
+	loaded := make(chan struct{})
 
 	// PageLoaded is called when script is executed.
-	e := webview.Bind("PageLoaded", loaded.SetGreen)
+	e := webview.Bind("PageLoaded", func() {
+		close(loaded)
+	})
 	require.NoError(t, e)
 
 	// JS caller.
@@ -40,11 +40,15 @@ func Test_JsCaller_1(t *testing.T) {
 	</body>
 </html>
 `)
-	go webview.Run()
 
-	<-loaded.Green()
-	testResult, e := jsCaller.Call[int]("TestMe", 1, 2, 3)
+	go func() {
+		defer webview.Terminate()
+		<-loaded
+		testResult, e := jsCaller.Call[int]("TestMe", 1, 2, 3)
 
-	require.NoError(t, e)
-	require.Equal(t, 6, testResult)
+		require.NoError(t, e)
+		require.Equal(t, 6, testResult)
+	}()
+
+	webview.Run()
 }

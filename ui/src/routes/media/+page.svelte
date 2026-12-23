@@ -10,13 +10,13 @@
 	})
 
 	function deleteMedia(event) {
-		AppRequest('Project.DeleteMedia', this.EntityId) //
+		AppRequest('DeleteMedia', this.EntityId) //
 			.then(updateMediaList)
 			.catch(console.error)
 	}
 
 	function updateMediaList() {
-		AppRequest('Project.ListMedia') //
+		AppRequest('ListMedia') //
 			.then((result) => (mediaList = result))
 			.catch(console.error)
 	}

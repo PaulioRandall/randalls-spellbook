@@ -10,13 +10,13 @@
 	let mediaList = $state([])
 
 	function deleteMedia(event) {
-		AppRequest('Project.DeleteMedia', this.EntityId) //
+		AppRequest('DeleteMedia', this.EntityId) //
 			.then(updateMediaList)
 			.catch(console.error)
 	}
 
 	function updateMediaList() {
-		AppRequest('Project.ListMedia') //
+		AppRequest('ListMedia') //
 			.then((result) => (mediaList = result))
 			.catch(console.error)
 	}
@@ -24,7 +24,7 @@
 	function openMedia() {
 		const media = this
 
-		AppRequest('Project.SetCurrentMedia', media.EntityId)
+		AppRequest('SetCurrentMedia', media.EntityId)
 			.then(() => {
 				enableTab('media', true)
 				gotoTab('media')

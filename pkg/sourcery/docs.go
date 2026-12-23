@@ -1,6 +1,11 @@
 // Package sourcery is a webview-based desktop application
 // framework designed to be dot imported.
 //
+// This package builds on top of existing Go webview
+// packages and interface. Clone or fork the code and
+// import your preferred library as 'engine' within the
+// './webview.go' file.
+//
 // There is no App struct, only package functions and a
 // single enum type. This allows all features to be used
 // from anywhere you import sourcery. Everything is

@@ -10,7 +10,7 @@
 	function updateObservationList(media) {
 		untrack(() => {
 			if (!!media) {
-				AppRequest('Project.ListObservationsByMediaId', media.EntityId) //
+				AppRequest('ListObservationsByMediaId', media.EntityId) //
 					.then((result) => (observationList = result))
 					.catch(console.error)
 			}

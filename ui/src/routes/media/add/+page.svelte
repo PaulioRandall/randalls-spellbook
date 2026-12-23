@@ -49,7 +49,7 @@
 			LocalPath: localPath,
 		}
 
-		AppRequest('Project.AddMedia', media)
+		AppRequest('AddMedia', media)
 			.then((media) => {
 				goto(`/media/view?entity_id=${media.EntityId}`)
 			})

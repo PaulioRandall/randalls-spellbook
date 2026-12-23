@@ -33,7 +33,7 @@
 			return
 		}
 
-		AppRequest('Project.Open', path)
+		AppRequest('OpenDatabase', path)
 			.then(() => enableTab('mediaList', true))
 			.then(() => gotoTab('mediaList'))
 			.catch(console.error)

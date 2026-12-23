@@ -7,12 +7,6 @@ import (
 	"strings"
 )
 
-// MediaTypeVideo is only used by video implementations
-// of Media.
-const (
-	MediaTypeVideo string = "video"
-)
-
 // Media holds information about a user defined media
 // entity. It maps directly to a single table in the
 // database.
@@ -47,6 +41,16 @@ type Media struct {
 	// the local file system.
 	LocalPath string
 }
+
+// MediaTypeVideo is only used by video implementations
+// of Media.
+const (
+	MediaTypeVideo string = "video"
+)
+
+var (
+	currentMediaId string
+)
 
 // Clean returns a new Media entity from an exsiting
 // one ensuring all properties are valid. All values are
@@ -87,25 +91,25 @@ func (m Media) Clean() (Media, error) {
 	return m, nil
 }
 
-func (p *Project) GetCurrentMediaId() string {
-	return p.currentMediaId
+func GetCurrentMediaId() string {
+	return currentMediaId
 }
 
-func (p *Project) GetCurrentMedia() (any, error) {
-	if p.currentMediaId == "" {
+func GetCurrentMedia() (any, error) {
+	if currentMediaId == "" {
 		return nil, nil
 	} else {
-		return p.GetMediaById(p.currentMediaId)
+		return GetMediaById(currentMediaId)
 	}
 }
 
-func (p *Project) SetCurrentMedia(id string) error {
+func SetCurrentMedia(id string) error {
 	if id == "" {
-		p.currentMediaId = ""
+		currentMediaId = ""
 		return nil
 	}
 
-	mAny, e := p.GetMediaById(id)
+	mAny, e := GetMediaById(id)
 	m, _ := mAny.(Media)
 
 	if e != nil {
@@ -113,32 +117,32 @@ func (p *Project) SetCurrentMedia(id string) error {
 	}
 
 	if m == (Media{}) {
-		p.currentMediaId = ""
+		currentMediaId = ""
 		log.Printf("Can't set current media because media not found. ID '%s'\n", id)
 	} else {
-		p.currentMediaId = m.EntityId
+		currentMediaId = m.EntityId
 	}
 
 	return nil
 }
 
-func (p *Project) ListMedia() (any, error) {
-	return p.db.List(Media{}, "")
+func ListMedia() (any, error) {
+	return db.List(Media{}, "")
 }
 
-func (p *Project) AddMedia(m Media) (any, error) {
+func AddMedia(m Media) (any, error) {
 	m, e := m.Clean()
 	if e == nil {
-		e = p.db.Put(m)
+		e = db.Put(m)
 	}
 	return any(m), e
 }
 
-func (p *Project) GetMediaById(id string) (any, error) {
-	m, _, e := p.db.Get(Media{}, "EntityId = ?", id)
+func GetMediaById(id string) (any, error) {
+	m, _, e := db.Get(Media{}, "EntityId = ?", id)
 	return any(m), e
 }
 
-func (p *Project) DeleteMedia(id string) (any, error) {
-	return nil, p.db.Delete(Media{}, "EntityId = ?", id)
+func DeleteMedia(id string) (any, error) {
+	return nil, db.Delete(Media{}, "EntityId = ?", id)
 }

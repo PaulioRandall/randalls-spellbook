@@ -9,14 +9,14 @@
 	let path = $state('')
 
 	onMount(() => {
-		AppRequest('Project.Path') //
+		AppRequest('DatabasePath') //
 			.then((p) => (path = p))
 			.catch(console.error)
 	})
 
 	function closeProject() {
 		path = ''
-		AppRequest('Project.Close') //
+		AppRequest('CloseDatabase') //
 			.catch(console.error)
 			.finally(() => enableTab('media', false))
 			.finally(() => enableTab('mediaList', false))

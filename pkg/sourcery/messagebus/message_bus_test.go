@@ -7,13 +7,11 @@ import (
 
 	engine "github.com/PaulioRandall/go-webview"
 	_ "github.com/PaulioRandall/go-webview/embedded"
-
-	"github.com/PaulioRandall/randalls-spellbook/pkg/synk"
 )
 
 func Test_MessageBus_1(t *testing.T) {
 	webview := engine.New(false)
-	waitForScript := synk.NewTrafficLight()
+	scriptDone := make(chan struct{})
 
 	messageBus, e := New(webview)
 	require.NoError(t, e)
@@ -31,7 +29,7 @@ func Test_MessageBus_1(t *testing.T) {
 	testResult := 0
 	e = webview.Bind("ReturnResult", func(n int) {
 		testResult = n
-		waitForScript.SetGreen()
+		close(scriptDone)
 	})
 	require.NoError(t, e)
 
@@ -49,9 +47,12 @@ func Test_MessageBus_1(t *testing.T) {
 	</body>
 </html>
 `)
-	go webview.Run()
 
-	<-waitForScript.Green()
+	go func() {
+		defer webview.Terminate()
+		<-scriptDone
+		require.Equal(t, 6, testResult)
+	}()
 
-	require.Equal(t, 6, testResult)
+	webview.Run()
 }

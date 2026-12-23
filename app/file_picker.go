@@ -6,13 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-
-	"github.com/google/uuid"
 )
-
-func randomEntityId() string {
-	return uuid.New().String()
-}
 
 type DirEntries struct {
 	AbsPath   string
