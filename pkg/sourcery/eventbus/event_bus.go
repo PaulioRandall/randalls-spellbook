@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/PaulioRandall/randalls-spellbook/pkg/queue"
+	"github.com/PaulioRandall/util-go/queue"
 )
 
 // WebView functions needed.

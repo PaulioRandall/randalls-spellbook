@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"reflect"
 
-	"github.com/PaulioRandall/randalls-spellbook/pkg/mutexmap"
-	"github.com/PaulioRandall/randalls-spellbook/pkg/sin"
+	"github.com/PaulioRandall/sin-go"
+	"github.com/PaulioRandall/util-go/mutexmap"
 )
 
 var (

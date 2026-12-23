@@ -11,7 +11,7 @@ import (
 
 	_ "github.com/glebarez/go-sqlite"
 
-	"github.com/PaulioRandall/randalls-spellbook/pkg/sin"
+	"github.com/PaulioRandall/sin-go"
 
 	"github.com/PaulioRandall/randalls-spellbook/pkg/wizzard"
 )

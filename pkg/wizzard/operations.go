@@ -5,7 +5,7 @@ import (
 	ref "reflect"
 	"strings"
 
-	"github.com/PaulioRandall/randalls-spellbook/pkg/nidoking"
+	"github.com/PaulioRandall/nidoking-go"
 )
 
 // Create creates the table the model represents within the

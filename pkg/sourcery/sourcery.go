@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"sync"
 
-	"github.com/PaulioRandall/randalls-spellbook/pkg/synk"
+	"github.com/PaulioRandall/util-go/traffic"
 
 	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/eventbus"
 	"github.com/PaulioRandall/randalls-spellbook/pkg/sourcery/messagebus"
@@ -16,13 +16,13 @@ import (
 var (
 	mutex sync.RWMutex
 
-	states = synk.NewTrafficControl(
+	states = traffic.NewTrafficControl(
 		"started",
 		"stopped",
 		"shutdown",
 	)
 
-	activeFeatures = synk.NewTrafficControl(
+	activeFeatures = traffic.NewTrafficControl(
 		"webview",
 		"webServer",
 	)

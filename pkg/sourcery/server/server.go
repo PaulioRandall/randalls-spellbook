@@ -8,12 +8,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/PaulioRandall/randalls-spellbook/pkg/synk"
+	"github.com/PaulioRandall/util-go/traffic"
 )
 
 type Server struct {
 	mutex  sync.RWMutex
-	states *synk.TrafficControl
+	states *traffic.TrafficControl
 	mux    *http.ServeMux
 	host   string
 	server *http.Server
@@ -21,7 +21,7 @@ type Server struct {
 
 func New() *Server {
 	return &Server{
-		states: synk.NewTrafficControl(
+		states: traffic.NewTrafficControl(
 			"host",
 			"started",
 			"stopped",

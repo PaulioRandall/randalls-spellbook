@@ -1,5 +1,11 @@
 github.com/PaulioRandall/go-webview v0.0.0-20261011221102-a3b2a3c66fc0 h1:xgKwCpDIv8I3whX0Dks+lWgtF1ADaFHwPaiuMFjSTJE=
 github.com/PaulioRandall/go-webview v0.0.0-20261011221102-a3b2a3c66fc0/go.mod h1:L2fAoL5KskiCfS0qzqtCMhoBPbQgNMiFCntGElGf53M=
+github.com/PaulioRandall/nidoking-go v0.0.0-20261223215309-9419833ab8df h1:1mJ/XwNqI+GzZz1UsaR1TKTsLw4WVV2DL1+z/g9FbcQ=
+github.com/PaulioRandall/nidoking-go v0.0.0-20261223215309-9419833ab8df/go.mod h1:PyikJpZkd/uYcA6AwWFO+y4cgCZ1R0nqryjeqYK3SOY=
+github.com/PaulioRandall/sin-go v0.0.0-20261223220402-491c6c66f515 h1:AwTVV2RsjiFb3xOaPdqNTZrQ25TrD4KiGuBuOFLswh0=
+github.com/PaulioRandall/sin-go v0.0.0-20261223220402-491c6c66f515/go.mod h1:f6U5k5KcgVgNGSVYMR+mZGm5kNnEkevxYVy8ZbhXG4A=
+github.com/PaulioRandall/util-go v0.0.0-20261223222622-2c60e516cb75 h1:eaB/2ChBnwSJN0UwfTYqSPKcm1ElPki4Kt7ZrN5hvNA=
+github.com/PaulioRandall/util-go v0.0.0-20261223222622-2c60e516cb75/go.mod h1:m4gtRiqW4wj0Cs6rL3v+nRuSYb1s+D05YiQypbelIWc=
 github.com/dustin/go-humanize v1.0.1 h1:GzkhY7T5VNhEkwH0PVJgjz+fX1rhBrR7pRT3mDkpeCY=
 github.com/dustin/go-humanize v1.0.1/go.mod h1:Mu1zIs6XwVuF/gI1OepvI0qD18qycQx+mFykh5fBlto=
 github.com/ebitengine/purego v0.11.3 h1:OB+JLpdm7ioymhyA+6s5kbb/uOuYycAgL8NNTFc5MLg=

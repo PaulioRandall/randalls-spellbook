@@ -1,7 +1,7 @@
 package stormy
 
 import (
-	"github.com/PaulioRandall/randalls-spellbook/pkg/sin"
+	"github.com/PaulioRandall/sin-go"
 )
 
 var (

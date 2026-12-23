@@ -11,7 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/PaulioRandall/randalls-spellbook/pkg/mutexmap"
+	"github.com/PaulioRandall/util-go/mutexmap"
 )
 
 // WebView functions needed.

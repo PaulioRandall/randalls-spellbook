@@ -5,7 +5,7 @@ import (
 	"errors"
 	"strconv"
 
-	"github.com/PaulioRandall/randalls-spellbook/pkg/sin"
+	"github.com/PaulioRandall/sin-go"
 )
 
 type SqlTable struct {

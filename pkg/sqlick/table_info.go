@@ -3,7 +3,7 @@ package sqlick
 import (
 	"database/sql"
 
-	"github.com/PaulioRandall/randalls-spellbook/pkg/sin"
+	"github.com/PaulioRandall/sin-go"
 )
 
 var (
