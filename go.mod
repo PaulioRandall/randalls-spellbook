@@ -1,6 +1,6 @@
 module github.com/PaulioRandall/randalls-spellbook
 
-go 1.27.0
+go 1.27.5
 
 require (
 	github.com/PaulioRandall/go-webview v0.0.0-20261011221102-a3b2a3c66fc0
@@ -11,7 +11,7 @@ require (
 
 require (
 	github.com/dustin/go-humanize v1.0.1 // indirect
-	github.com/ebitengine/purego v0.8.2 // indirect
+	github.com/ebitengine/purego v0.11.3 // indirect
 	github.com/mattn/go-isatty v0.0.20 // indirect
 	github.com/ncruces/go-strftime v1.0.0 // indirect
 	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect

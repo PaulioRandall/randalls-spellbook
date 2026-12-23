@@ -15,7 +15,7 @@
 	setContext('gotoProjectView', (name) => view.setValue(name))
 
 	function loadProject() {
-		AppRequest('Project.Path') //
+		AppRequest('DatabasePath') //
 			.then(onProjectLoaded)
 			.catch(console.error)
 	}

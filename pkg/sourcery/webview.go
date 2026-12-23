@@ -2,9 +2,9 @@ package sourcery
 
 import (
 
-	// We should be able to swap this for another engine.
-	// However, other engines fail to Init js. Perhaps
-	// they only allow one Init?
+	//engine "github.com/crgimenes/glaze"
+	//engine "github.com/abemedia/go-webview"
+	//_ "github.com/abemedia/go-webview/embedded"
 	engine "github.com/PaulioRandall/go-webview"
 	_ "github.com/PaulioRandall/go-webview/embedded"
 )

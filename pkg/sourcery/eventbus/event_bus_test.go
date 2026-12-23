@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	//engine "github.com/crgimenes/glaze"
 	engine "github.com/PaulioRandall/go-webview"
 	_ "github.com/PaulioRandall/go-webview/embedded"
 )
@@ -29,12 +30,6 @@ func Test_EventBus_1(t *testing.T) {
 	})
 	require.NoError(t, e)
 
-	// PRINTLN
-	e = webview.Bind("Println", func(s string) {
-		println(s)
-	})
-	require.NoError(t, e)
-
 	// Event bus.
 	eventBus, e := New(webview)
 	require.NoError(t, e)
@@ -52,11 +47,15 @@ func Test_EventBus_1(t *testing.T) {
 	</body>
 </html>
 `)
-	go webview.Run()
 
-	<-loaded
-	eventBus.Event("double_number", 5)
-	<-result
+	go func() {
+		defer webview.Terminate()
+		<-loaded
+		eventBus.Event("double_number", 5)
+		<-result
 
-	require.Equal(t, 10, testResult)
+		require.Equal(t, 10, testResult)
+	}()
+
+	webview.Run()
 }

@@ -17,7 +17,7 @@ func ServeMedia(w Res, r *http.Request) {
 		return
 	}
 
-	media, e := AppRequest[Media]("Project.GetMediaById", entityId)
+	media, e := AppRequest[Media]("GetMediaById", entityId)
 
 	if e != nil {
 		httpErrMediaLookup(w, e)

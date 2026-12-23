@@ -19,7 +19,7 @@
 		})
 
 		// Auto closes current project.
-		AppRequest('Project.Open', './testproject/data.sqlite')
+		AppRequest('OpenDatabase', './testproject/data.sqlite')
 			.then(() => {
 				overlay.hide()
 				goto('/media')
