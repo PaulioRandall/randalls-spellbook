@@ -4,8 +4,7 @@ import (
 	"errors"
 	"sync"
 
-	"github.com/PaulioRandall/randalls-spellbook/pkg/stormy"
-	//"github.com/PaulioRandall/randalls-spellbook/pkg/synk"
+	"github.com/PaulioRandall/stormy-go"
 )
 
 var (

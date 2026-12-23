@@ -11,7 +11,7 @@
 // from anywhere you import sourcery. Everything is
 // prefixed with 'App' so naming conflicts are unlikely:
 //
-//	. "github.com/PaulioRandall/randalls-spellbook/pkg/sourcery"
+//	. "github.com/PaulioRandall/sourcery"
 //
 // Design:
 //   - Only the frontend can receive events (see frontend API).
