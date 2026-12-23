@@ -43,17 +43,33 @@ type EventBus struct {
 // EventBus, the JS side is setup using [WebView.Bind] and
 // [WebView.Init]. [WebView.Eval] is used to fire events.
 // Only call this function from the main WebView thread.
-func New(webview WebView) (*EventBus, error) {
-	if webview == nil {
-		panic("WebView must not be nil")
+func New() *EventBus {
+	eb := &EventBus{}
+	eb.eventQueue = queue.NewProcessQueue(eb.processEvent)
+	return eb
+}
+
+// Setup ties the EventBus to the webview. The JS is
+// initialised with the following user functions:
+//   - AppEventOn - Register event listener.
+//   - AppEventOnce - Register event listener that only runs once.
+//   - AppEventOff - Unregister an event listener.
+//   - AppEvent - Fire an event.
+func (eb *EventBus) Setup(webview WebView) error {
+	if eb.webview != nil {
+		panic("This EventBus is already bound to a Webview")
 	}
 
-	eb := &EventBus{webview: webview}
-	eb.eventQueue = queue.NewProcessQueue(eb.processEvent)
+	if webview == nil {
+		panic("The passed Webview is nil")
+	}
 
-	e := webview.Bind("_eventbus_eventProcessed", eb.eventProcessed)
+	e := webview.Bind(
+		"_eventbus_eventProcessed",
+		eb.eventProcessed,
+	)
 	if e != nil {
-		return nil, e
+		return e
 	}
 
 	webview.Init(`_eventbus_listeners = new Map();`)
@@ -108,7 +124,7 @@ func New(webview WebView) (*EventBus, error) {
 		};
 	`)
 
-	return eb, nil
+	return nil
 }
 
 // Event dispatches an event to all JS listeners.

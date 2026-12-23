@@ -25,8 +25,6 @@ var (
 	activeFeatures = synk.NewTrafficControl(
 		"webview",
 		"webServer",
-		"messageBus",
-		"eventBus",
 	)
 
 	optionWidth  = 800
@@ -36,11 +34,10 @@ var (
 
 	webview    appWebView
 	webServer  *server.Server
-	messageBus *messagebus.MessageBus
-	eventBus   *eventbus.EventBus
+	messageBus = messagebus.New()
+	eventBus   = eventbus.New()
 
-	responders = map[string]any{}
-	servers    = map[string]http.Handler{}
+	servers = map[string]http.Handler{}
 )
 
 // AppStart calls [AppRun] in a separate goroutine. Any
@@ -76,8 +73,6 @@ func AppRun(debug bool) error {
 }
 
 func setup(debug bool) {
-	var e error
-
 	// --- WebView ---
 	webview = newWebView(debug)
 	webview.SetSize(optionWidth, optionHeight, optionHint)
@@ -89,22 +84,14 @@ func setup(debug bool) {
 	activeFeatures.SetGreen("webview")
 
 	// --- Message Bus ---
-	messageBus, e = messagebus.New(webview)
-	if e != nil {
+	if e := messageBus.Setup(webview); e != nil {
 		panic(e)
 	}
-	for addr, f := range responders {
-		messageBus.Respond(addr, f)
-	}
-	clear(responders)
-	activeFeatures.SetGreen("messageBus")
 
 	// --- Event Bus ---
-	eventBus, e = eventbus.New(webview)
-	if e != nil {
+	if e := eventBus.Setup(webview); e != nil {
 		panic(e)
 	}
-	activeFeatures.SetGreen("eventBus")
 
 	// --- Server ---
 	webServer = server.New()
@@ -174,10 +161,6 @@ func AppEvent(eventType string, args ...any) {
 	mutex.RLock()
 	defer mutex.RUnlock()
 
-	if eventBus == nil {
-		panic("Event bus not setup yet")
-	}
-
 	eventBus.Event(eventType, args...)
 }
 
@@ -185,10 +168,6 @@ func AppEvent(eventType string, args ...any) {
 func AppRequest[T any](address string, args ...any) (T, error) {
 	mutex.RLock()
 	defer mutex.RUnlock()
-
-	if messageBus == nil {
-		panic("Message bus not setup yet")
-	}
 
 	return messageBus.Request[T](address, args...)
 }
@@ -198,20 +177,7 @@ func AppRespond(address string, f any) {
 	mutex.RLock()
 	defer mutex.RUnlock()
 
-	if messageBus != nil {
-		messageBus.Respond(address, f)
-		return
-	}
-
-	if address == "" {
-		panic("Address can't be empty")
-	}
-
-	if _, ok := responders[address]; ok {
-		panic("Address is already taken: " + address)
-	}
-
-	responders[address] = f
+	messageBus.Respond(address, f)
 }
 
 // AppServerHandler adds a handler to a path on the server.

@@ -66,19 +66,34 @@ type WebView interface {
 // MessageBus provides synchronous one-to-one JS to Go
 // communication.
 type MessageBus struct {
+	webview  WebView
 	handlers *mutexmap.MutexMap[string, any]
 }
 
 // New returns a new message bus. Only call this function
 // from the main WebView thread.
-func New(webview WebView) (*MessageBus, error) {
-	mb := &MessageBus{
+func New() *MessageBus {
+	return &MessageBus{
 		handlers: mutexmap.New[string, any](),
+	}
+}
+
+// Setup ties the MessageBus to the webview. The JS is
+// initialised with the following user functions:
+//   - AppRequest - Make requests to a backend function and
+//     'await' a response.
+func (mb *MessageBus) Setup(webview WebView) error {
+	if mb.webview != nil {
+		panic("This MessageBus is already bound to a WebView")
+	}
+
+	if webview == nil {
+		panic("The passed Webview is nil")
 	}
 
 	e := webview.Bind("_messagebus_requestFromJs", mb.requestFromJs)
 	if e != nil {
-		return nil, e
+		return e
 	}
 
 	webview.Init(`
@@ -90,29 +105,8 @@ func New(webview WebView) (*MessageBus, error) {
 		};
 	`)
 
-	return mb, nil
-}
-
-func (mb *MessageBus) validateAddress(address string) error {
-	if address == "" {
-		return errors.New("Address can't be empty")
-	}
-
-	if _, ok := mb.handlers.Get(address); ok {
-		return errors.New("Address is already taken: " + address)
-	}
-
+	mb.webview = webview
 	return nil
-}
-
-// Respond registers a handler to an address. Panic ensues
-// if the address is empty or already registered.
-func (mb *MessageBus) Respond(address string, handler any) {
-	if e := mb.validateAddress(address); e != nil {
-		panic(e)
-	}
-
-	mb.handlers.Put(address, handler)
 }
 
 // Request sends a message to the given address, with the
@@ -130,6 +124,28 @@ func (mb *MessageBus) Request[T any](address string, args ...any) (T, error) {
 
 	var zero T
 	return zero, fmt.Errorf("Unable to convert message result to T")
+}
+
+// Respond registers a handler to an address. Panic ensues
+// if the address is empty or already registered.
+func (mb *MessageBus) Respond(address string, handler any) {
+	if e := mb.validateAddress(address); e != nil {
+		panic(e)
+	}
+
+	mb.handlers.Put(address, handler)
+}
+
+func (mb *MessageBus) validateAddress(address string) error {
+	if address == "" {
+		return errors.New("Address can't be empty")
+	}
+
+	if _, ok := mb.handlers.Get(address); ok {
+		return errors.New("Address is already taken: " + address)
+	}
+
+	return nil
 }
 
 func (mb *MessageBus) request(address string, args ...any) (v any, e error) {

@@ -31,7 +31,8 @@ func Test_EventBus_1(t *testing.T) {
 	require.NoError(t, e)
 
 	// Event bus.
-	eventBus, e := New(webview)
+	eventBus := New()
+	e = eventBus.Setup(webview)
 	require.NoError(t, e)
 
 	// Run with a simple script that registers a listener.

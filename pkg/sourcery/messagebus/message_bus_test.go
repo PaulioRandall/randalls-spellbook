@@ -13,7 +13,8 @@ func Test_MessageBus_1(t *testing.T) {
 	webview := engine.New(false)
 	scriptDone := make(chan struct{})
 
-	messageBus, e := New(webview)
+	messageBus := New()
+	e := messageBus.Setup(webview)
 	require.NoError(t, e)
 
 	messageBus.Respond("get_message", func(n ...int) (any, error) {
