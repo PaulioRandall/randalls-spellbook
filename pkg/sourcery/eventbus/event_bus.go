@@ -64,6 +64,8 @@ func (eb *EventBus) Setup(webview WebView) error {
 		panic("The passed Webview is nil")
 	}
 
+	eb.webview = webview
+
 	e := webview.Bind(
 		"_eventbus_eventProcessed",
 		eb.eventProcessed,
