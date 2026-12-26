@@ -1,0 +1,53 @@
+@font-face {
+	font-family: 'Nunito';
+	src: url('/fonts/nunito/Nunito-VariableFont_wght.ttf') format('truetype');
+}
+
+:root {
+	/* Colour by name */
+	--color-white: #ffffff;
+	--color-light-grey: #c0c0c0;
+	--color-grey: #808080;
+	--color-dark-grey: #404040;
+	--color-black: #000000;
+
+	/* Colour by number */
+	--color-1: var(--color-white);
+	--color-2: var(--color-light-grey);
+	--color-3: var(--color-grey);
+	--color-4: var(--color-dark-grey);
+	--color-5: var(--color-black);
+
+	/* Border */
+	--border-0: 0 solid transparent;
+	--border-1: 1px solid black;
+
+	/* Spacing */
+	--space-half: 0.5rem;
+	--space-1: 1rem;
+	--space-2: 2rem;
+
+	/* Font family */
+	--font-family-nunito: Nunito, sans-serif, Helvetica, Verdana;
+
+	/* Font size */
+	--font-size-xs: clamp(0.6rem, calc(0.58rem + 0.09vw), 0.67rem);
+	--font-size-sm: clamp(0.75rem, calc(0.71rem + 0.18vw), 0.89rem);
+	--font-size-md: clamp(0.94rem, calc(0.88rem + 0.31vw), 1.19rem);
+	--font-size-lg: clamp(1.17rem, calc(1.07rem + 0.51vw), 1.58rem);
+	--font-size-xl: clamp(1.47rem, calc(1.3rem + 0.81vw), 2.11rem);
+	--font-size-2xl: clamp(1.83rem, calc(1.59rem + 1.23vw), 2.81rem);
+	--font-size-3xl: clamp(2.29rem, calc(1.92rem + 1.83vw), 3.75rem);
+	--font-size-4xl: clamp(2.86rem, calc(2.33rem + 2.67vw), 5rem);
+	--font-size-5xl: clamp(3.58rem, calc(2.8rem + 3.86vw), 6.66rem);
+}
+
+.scratch-css-reset,
+.scratch-css-reset:before,
+.scratch-css-reset:after {
+	box-sizing: border-box;
+	border: var(--border-0);
+	color: var(--color-5);
+	font-size: var(--font-size-md);
+	font-family: var(--font-family-nunito);
+}

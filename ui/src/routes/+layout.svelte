@@ -10,14 +10,6 @@
 	let overlay = null
 
 	async function openTestProject() {
-		AppEventOn('test', (msg) => {
-			console.log('Event:', msg)
-		})
-
-		AppEventOn('test', (msg) => {
-			console.log('Event:', msg)
-		})
-
 		// Auto closes current project.
 		AppRequest('OpenDatabase', './testproject/data.sqlite')
 			.then(() => {

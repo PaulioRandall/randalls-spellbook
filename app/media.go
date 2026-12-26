@@ -5,6 +5,8 @@ import (
 	"log"
 	"path/filepath"
 	"strings"
+
+	"github.com/PaulioRandall/sin-go"
 )
 
 // Media holds information about a user defined media
@@ -95,9 +97,9 @@ func GetCurrentMediaId() string {
 	return currentMediaId
 }
 
-func GetCurrentMedia() (any, error) {
+func GetCurrentMedia() (Media, error) {
 	if currentMediaId == "" {
-		return nil, nil
+		return Media{}, nil
 	} else {
 		return GetMediaById(currentMediaId)
 	}
@@ -109,9 +111,7 @@ func SetCurrentMedia(id string) error {
 		return nil
 	}
 
-	mAny, e := GetMediaById(id)
-	m, _ := mAny.(Media)
-
+	m, e := GetMediaById(id)
 	if e != nil {
 		return e
 	}
@@ -126,23 +126,33 @@ func SetCurrentMedia(id string) error {
 	return nil
 }
 
-func ListMedia() (any, error) {
+func ListMedia() ([]Media, error) {
 	return db.List(Media{}, "")
 }
 
-func AddMedia(m Media) (any, error) {
+func AddMedia(m Media) (Media, error) {
 	m, e := m.Clean()
-	if e == nil {
-		e = db.Put(m)
+	if e != nil {
+		return Media{}, sin.Plunder(e).WrapErr(
+			"AddMedia: failed to clean media",
+		)
 	}
-	return any(m), e
+
+	e = db.Put(m)
+	if e != nil {
+		return Media{}, sin.Plunder(e).WrapErr(
+			"AddMedia: failed to put media into database",
+		)
+	}
+
+	return m, nil
 }
 
-func GetMediaById(id string) (any, error) {
+func GetMediaById(id string) (Media, error) {
 	m, _, e := db.Get(Media{}, "EntityId = ?", id)
-	return any(m), e
+	return m, e
 }
 
-func DeleteMedia(id string) (any, error) {
-	return nil, db.Delete(Media{}, "EntityId = ?", id)
+func DeleteMedia(id string) error {
+	return db.Delete(Media{}, "EntityId = ?", id)
 }

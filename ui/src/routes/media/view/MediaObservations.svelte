@@ -5,14 +5,14 @@
 	let { mediaSvox, media } = $props()
 	let observationList = $state([])
 
-	$effect(() => updateObservationList(media))
+	//$effect(() => updateObservationList(media))
 
 	function updateObservationList(media) {
 		untrack(() => {
 			if (!!media) {
-				AppRequest('ListObservationsByMediaId', media.EntityId) //
-					.then((result) => (observationList = result))
-					.catch(console.error)
+				//AppRequest('ListObservationsByMediaId', media.EntityId) //
+				//.then((result) => (observationList = result))
+				//.catch(console.error)
 			}
 		})
 	}
