@@ -1,18 +1,20 @@
 <script>
-	import Element from './Element.svelte'
+	import styler from './styler.js'
 
 	let {
 		children, //
 		...attr
 	} = $props()
+
+	let { classes, styles, unknown } = styler(attr)
 </script>
 
-<Element tag="h4" {...attr} class="mono-h4">
+<h4 class={classes} style={styles} {...unknown} class:mono--elem-h4={true}>
 	{@render children?.()}
-</Element>
+</h4>
 
 <style>
-	:global(.mono-h4) {
+	.mono--elem-h4 {
 		font-size: var(--font-size-md);
 	}
 </style>

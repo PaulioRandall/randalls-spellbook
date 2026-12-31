@@ -376,11 +376,49 @@ body {
 
 .mono-position-absolute {
 	position: absolute;
-	top: 0;
+}
+
+.mono-position-left {
 	left: 0;
 }
 
+.mono-position-right {
+	right: 0;
+}
+
+.mono-position-top {
+	top: 0;
+}
+
+.mono-position-bottom {
+	bottom: 0;
+}
+
+.mono-position-center-x {
+	left: 50%;
+	transform: translateX(-50%);
+}
+
+.mono-position-center-y {
+	top: 50%;
+	transform: translateY(-50%);
+}
+
+.mono-position-center {
+	left: 50%;
+	top: 50%;
+	transform: translate(-50%, -50%);
+}
+
 /* --- Shadow --- */
+
+.mono-box-shadow-0 {
+	box-shadow: none;
+}
+
+.mono-box-shadow-1 {
+	box-shadow: 0 0 3px 2px var(--color-3);
+}
 
 .mono-shadow-enabled:enabled {
 	box-shadow: 0 0 3px 2px var(--color-3);

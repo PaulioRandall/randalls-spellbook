@@ -1,7 +1,7 @@
 <script>
 	import { onMount } from 'svelte'
 	import { goto } from '$app/navigation'
-	import { Col, TextInput, Button, Paragraph } from '#mono-svelte'
+	import { Box, TextInput, Button, Paragraph } from '#mono-svelte'
 	import FileInput from '#lib/FileInput.svelte'
 
 	let separator = $state('/')
@@ -40,7 +40,7 @@
 </script>
 
 <main>
-	<Col gap2 fitView2>
+	<Box gap2 fitView2>
 		<FileInput type="folder" bind:value={folder} />
 
 		<TextInput bind:value={filename} />
@@ -53,5 +53,5 @@
 				[ERROR] {error}
 			</Paragraph>
 		{/if}
-	</Col>
+	</Box>
 </main>

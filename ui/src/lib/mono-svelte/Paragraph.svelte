@@ -1,15 +1,14 @@
 <script>
-	import Element from './Element.svelte'
+	import styler from './styler.js'
 
 	let {
 		children, //
 		...attr
 	} = $props()
+
+	let { classes, styles, unknown } = styler(attr)
 </script>
 
-<Element tag="p" {...attr}>
+<p class={classes} style={styles} {...unknown}>
 	{@render children?.()}
-</Element>
-
-<style>
-</style>
+</p>

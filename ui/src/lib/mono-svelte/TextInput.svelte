@@ -1,17 +1,20 @@
 <script>
-	import InputElement from './InputElement.svelte'
+	import styler from './styler.js'
 
-	let {
-		children, //
-		value = $bindable(''),
-		...attr
-	} = $props()
+	let { value = $bindable(), ...attr } = $props()
+
+	let { classes, styles, unknown } = styler(attr)
 </script>
 
-<InputElement {...attr} class="mono-text-input" type="text" bind:value />
+<input
+	class={classes}
+	style={styles}
+	{...unknown}
+	bind:value
+	class:mono-elem-text-input={true} />
 
 <style>
-	:global(.mono-text-input) {
+	.mono-elem-text-input {
 		margin: 0;
 		padding: 0 var(--space-0_5);
 		height: var(--space-2_5);

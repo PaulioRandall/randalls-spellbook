@@ -1,18 +1,24 @@
 <script>
-	import Element from './Element.svelte'
+	import styler from './styler.js'
 
 	let {
 		children, //
 		...attr
 	} = $props()
+
+	let { classes, styles, unknown } = styler(attr)
 </script>
 
-<Element {...attr} tag="button" class="mono-button">
+<button
+	class={classes}
+	style={styles}
+	{...unknown}
+	class:mono-elem-button={true}>
 	{@render children?.()}
-</Element>
+</button>
 
 <style>
-	:global(.mono-button) {
+	.mono-elem-button {
 		display: flex;
 		justify-content: center;
 		align-items: center;

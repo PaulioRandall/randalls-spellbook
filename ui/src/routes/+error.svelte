@@ -1,16 +1,11 @@
 <script>
 	import { page } from '$app/state'
+	import { H1, Paragraph } from '#mono-svelte'
 </script>
 
 <main>
-	<h1>{page.status}</h1>
-	<p class="center">
+	<H1>{page.status}</H1>
+	<Paragraph center>
 		{page.error.message}
-	</p>
+	</Paragraph>
 </main>
-
-<style>
-	.center {
-		text-align: center;
-	}
-</style>

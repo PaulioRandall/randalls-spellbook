@@ -10,8 +10,8 @@ export default function (props, ...customClasses) {
 	classes.push(...customClasses)
 
 	return {
-		class: classes.join(' '),
-		style: mapStylesToCSS(styles),
+		classes: classes.join(' '),
+		styles: mapStylesToCSS(styles),
 		unknown: unknown,
 	}
 }
@@ -52,7 +52,6 @@ function applyProp(classes, styles, unknown, name, value) {
 				'mono-max-view-height-2'
 			)
 
-		// --- Fit View Width ---
 		case 'fitViewWidth':
 		case 'fitViewWidth0':
 			return classes.push(
@@ -70,7 +69,6 @@ function applyProp(classes, styles, unknown, name, value) {
 				'mono-max-view-width-2'
 			)
 
-		// --- Fit View Height ---
 		case 'fitViewHeight':
 		case 'fitViewHeight0':
 			return classes.push(
@@ -88,43 +86,39 @@ function applyProp(classes, styles, unknown, name, value) {
 				'mono-max-view-height-2'
 			)
 
-		// --- Min View Width ---
+		// --- View Width & Height ---
 		case 'minViewWidth':
 		case 'minViewWidth0':
 			return classes.push('mono-min-view-width-0')
-		case 'minViewWidth1':
-			return classes.push('mono-min-view-width-1')
-		case 'minViewWidth2':
-			return classes.push('mono-min-view-width-2')
-
-		// --- Max View Width ---
 		case 'maxViewWidth':
 		case 'maxViewWidth0':
 			return classes.push('mono-max-view-width-0')
-		case 'maxViewWidth1':
-			return classes.push('mono-max-view-width-1')
-		case 'maxViewWidth2':
-			return classes.push('mono-max-view-width-2')
-
-		// --- Min View Height ---
 		case 'minViewHeight':
 		case 'minViewHeight0':
 			return classes.push('mono-min-view-height-0')
-		case 'minViewHeight1':
-			return classes.push('mono-min-view-height-1')
-		case 'minViewHeight2':
-			return classes.push('mono-min-view-height-2')
-
-		// --- Max View Height ---
 		case 'maxViewHeight':
 		case 'maxViewHeight0':
 			return classes.push('mono-max-view-height-0')
+
+		case 'minViewWidth1':
+			return classes.push('mono-min-view-width-1')
+		case 'maxViewWidth1':
+			return classes.push('mono-max-view-width-1')
+		case 'minViewHeight1':
+			return classes.push('mono-min-view-height-1')
 		case 'maxViewHeight1':
 			return classes.push('mono-max-view-height-1')
+
+		case 'minViewWidth2':
+			return classes.push('mono-min-view-width-2')
+		case 'maxViewWidth2':
+			return classes.push('mono-max-view-width-2')
+		case 'minViewHeight2':
+			return classes.push('mono-min-view-height-2')
 		case 'maxViewHeight2':
 			return classes.push('mono-max-view-height-2')
 
-		// --- Margin 0.5 ---
+		// --- Margin ---
 		case 'margin0_5':
 			return classes.push(
 				'mono-margin-left-0_5', //
@@ -141,7 +135,6 @@ function applyProp(classes, styles, unknown, name, value) {
 		case 'marginBottom0_5':
 			return classes.push('mono-margin-bottom-0_5')
 
-		// --- Margin 1 ---
 		case 'margin1':
 			return classes.push(
 				'mono-margin-left-1', //
@@ -158,7 +151,6 @@ function applyProp(classes, styles, unknown, name, value) {
 		case 'marginBottom1':
 			return classes.push('mono-margin-bottom-1')
 
-		// --- Margin 2 ---
 		case 'margin2':
 			return classes.push(
 				'mono-margin-left-2', //
@@ -175,7 +167,7 @@ function applyProp(classes, styles, unknown, name, value) {
 		case 'marginBottom2':
 			return classes.push('mono-margin-bottom-2')
 
-		// --- Pad 0.5 ---
+		// --- Pad ---
 		case 'pad0_5':
 			return classes.push(
 				'mono-pad-left-0_5', //
@@ -192,7 +184,6 @@ function applyProp(classes, styles, unknown, name, value) {
 		case 'padBottom0_5':
 			return classes.push('mono-pad-bottom-0_5')
 
-		// --- Pad 1 ---
 		case 'pad1':
 			return classes.push(
 				'mono-pad-left-1', //
@@ -209,7 +200,6 @@ function applyProp(classes, styles, unknown, name, value) {
 		case 'padBottom1':
 			return classes.push('mono-pad-bottom-1')
 
-		// --- Pad 2 ---
 		case 'pad2':
 			return classes.push(
 				'mono-pad-left-2', //
@@ -226,7 +216,7 @@ function applyProp(classes, styles, unknown, name, value) {
 		case 'padBottom2':
 			return classes.push('mono-pad-bottom-2')
 
-		// --- Gap 0.5 ---
+		// --- Gap ---
 		case 'gap0_5':
 			return classes.push(
 				'mono-gap-row-0_5', //
@@ -237,7 +227,6 @@ function applyProp(classes, styles, unknown, name, value) {
 		case 'gapCol0_5':
 			return classes.push('mono-gap-col-0_5')
 
-		// --- Gap 1 ---
 		case 'gap1':
 			return classes.push(
 				'mono-gap-row-1', //
@@ -248,7 +237,6 @@ function applyProp(classes, styles, unknown, name, value) {
 		case 'gapCol1':
 			return classes.push('mono-gap-col-1')
 
-		// --- Gap 2 ---
 		case 'gap2':
 			return classes.push(
 				'mono-gap-row-2', //
@@ -267,7 +255,10 @@ function applyProp(classes, styles, unknown, name, value) {
 		case 'wrap':
 			return classes.push('mono-flex-wrap')
 		case 'center':
-			return classes.push('mono-justify-center', 'mono-align-center')
+			return classes.push(
+				'mono-justify-center', //
+				'mono-align-center'
+			)
 
 		// --- Justify Content ---
 		case 'justifyBetween':
@@ -294,14 +285,65 @@ function applyProp(classes, styles, unknown, name, value) {
 			return classes.push('mono-align-end')
 
 		// --- Position ---
+		case 'relative':
+			return classes.push('mono-position-relative')
+		case 'absolute':
+			return classes.push('mono-position-absolute')
+		case 'left0':
+			return classes.push('mono-position-left')
+		case 'right0':
+			return classes.push('mono-position-right')
+		case 'top0':
+			return classes.push('mono-position-top')
+		case 'bottom0':
+			return classes.push('mono-position-bottom')
+		case 'center0':
+			return classes.push('mono-position-center')
 
 		// --- Align Text ---
+		case 'textLeft':
+			return classes.push('mono-text-align-left')
+		case 'textRight':
+			return classes.push('mono-text-align-right')
+		case 'textCenter':
+			return classes.push('mono-text-align-center')
+		case 'textJustify':
+			return classes.push('mono-text-align-justify')
+		case 'textIndent':
+			return classes.push('mono-text-indent')
 
 		// --- Border ---
+		case 'border0':
+			return classes.push('mono-border-0')
+		case 'border1':
+			return classes.push('mono-border-1')
 
 		// --- Box Shadow ---
+		case 'boxShadow0':
+			return classes.push('mono-box-shadow-0')
+		case 'boxShadow1':
+			return classes.push('mono-box-shadow-1')
 
-		// --- Fit Box --- (Fits to its parent box)
+		// --- Fit Box --- (100%)
+
+		// --- Styles ---
+		case 'width':
+		case 'height':
+		case 'left':
+		case 'right':
+		case 'top':
+		case 'bottom':
+			return (styles[name] = value)
+		case 'minWidth':
+			return (styles['min-width'] = value)
+		case 'maxWidth':
+			return (styles['max-width'] = value)
+		case 'minHeight':
+			return (styles['min-height'] = value)
+		case 'maxHeight':
+			return (styles['max-height'] = value)
+		case 'textTransform':
+			return (styles['text-transform'] = value)
 
 		default:
 			unknown[name] = value

@@ -30,7 +30,7 @@
 </script>
 
 <main>
-	<Box col fitView center gap1 pad2>
+	<Box col fitView center gap2 pad2 relative>
 		<Button onclick={selectNewProjectFile}>New Project</Button>
 		<Button onclick={selectExistingProjectFile}>Open Project</Button>
 	</Box>

@@ -8,13 +8,13 @@
 		...attr
 	} = $props()
 
-	let styles = styler(attr)
+	let { classes, styles, unknown } = styler(attr)
 </script>
 
 <div
-	class={styles.class}
-	style={styles.style}
-	{...styles.unknown}
+	class={classes}
+	style={styles}
+	{...unknown}
 	class:mono-elem-box={true}
 	class:mono-elem-box-row={row}
 	class:mono-elem-box-col={col}>
