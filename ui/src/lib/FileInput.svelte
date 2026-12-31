@@ -1,38 +1,18 @@
 <script>
-	import Button from './Button.svelte'
-	import TextInput from './TextInput.svelte'
-	import FormField from './FormField.svelte'
-	import InputText from './InputText.svelte'
+	import { Col, Button, TextInput, Paragraph } from '#mono-svelte'
 	import FilePicker from './FilePicker.svelte'
 
-	let {
-		folder = false,
-		label = '',
-		buttonLabel = 'Select File',
-		name = '',
-		value = $bindable(''),
-		error = '',
-		onPick = null, // (path) => {}
-	} = $props()
+	let { type, value = $bindable('') } = $props()
 
 	let filePicker = null
 
 	function openFilePicker() {
 		filePicker.open()
 	}
-
-	function onFilePick(path) {
-		value = path
-		onPick?.(path)
-	}
 </script>
 
-<FormField {label} {name} {error}>
-	<Button onclick={openFilePicker}>
-		{buttonLabel}
-	</Button>
-
-	<InputText readonly {name} bind:value />
-
-	<FilePicker bind:this={filePicker} {folder} onPick={onFilePick} />
-</FormField>
+<Col rowGap1>
+	<Button onclick={openFilePicker}>Select {type}</Button>
+	<Paragraph>{value}</Paragraph>
+	<FilePicker bind:this={filePicker} {type} bind:value />
+</Col>

@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/PaulioRandall/sin-go"
+	. "github.com/PaulioRandall/sourcery-go"
 )
 
 // Media holds information about a user defined media
@@ -54,6 +55,15 @@ var (
 	currentMediaId string
 )
 
+func init() {
+	AppRespond("SetCurrentMedia", SetCurrentMedia)
+	AppRespond("GetCurrentMedia", GetCurrentMedia)
+	AppRespond("ListMedia", ListMedia)
+	AppRespond("GetMediaById", GetMediaById)
+	AppRespond("DeleteMedia", DeleteMedia)
+	AppRespond("AddMedia", AddMedia)
+}
+
 // Clean returns a new Media entity from an exsiting
 // one ensuring all properties are valid. All values are
 // trimmed and localPath is cleaned before being checked
@@ -94,24 +104,33 @@ func (m Media) Clean() (Media, error) {
 }
 
 func GetCurrentMediaId() string {
+	mutex.Lock()
+	defer mutex.Unlock()
+
 	return currentMediaId
 }
 
 func GetCurrentMedia() (Media, error) {
+	mutex.Lock()
+	defer mutex.Unlock()
+
 	if currentMediaId == "" {
 		return Media{}, nil
 	} else {
-		return GetMediaById(currentMediaId)
+		return getMediaById(currentMediaId)
 	}
 }
 
 func SetCurrentMedia(id string) error {
+	mutex.Lock()
+	defer mutex.Unlock()
+
 	if id == "" {
 		currentMediaId = ""
 		return nil
 	}
 
-	m, e := GetMediaById(id)
+	m, e := getMediaById(id)
 	if e != nil {
 		return e
 	}
@@ -127,10 +146,15 @@ func SetCurrentMedia(id string) error {
 }
 
 func ListMedia() ([]Media, error) {
-	return db.List(Media{}, "")
+	mutex.Lock()
+	defer mutex.Unlock()
+	return db.st.List(Media{}, "")
 }
 
 func AddMedia(m Media) (Media, error) {
+	mutex.Lock()
+	defer mutex.Unlock()
+
 	m, e := m.Clean()
 	if e != nil {
 		return Media{}, sin.Plunder(e).WrapErr(
@@ -138,7 +162,7 @@ func AddMedia(m Media) (Media, error) {
 		)
 	}
 
-	e = db.Put(m)
+	e = db.st.Put(m)
 	if e != nil {
 		return Media{}, sin.Plunder(e).WrapErr(
 			"AddMedia: failed to put media into database",
@@ -149,10 +173,19 @@ func AddMedia(m Media) (Media, error) {
 }
 
 func GetMediaById(id string) (Media, error) {
-	m, _, e := db.Get(Media{}, "EntityId = ?", id)
+	mutex.Lock()
+	defer mutex.Unlock()
+	return getMediaById(id)
+}
+
+func getMediaById(id string) (Media, error) {
+	m, _, e := db.st.Get(Media{}, "EntityId = ?", id)
 	return m, e
 }
 
 func DeleteMedia(id string) error {
-	return db.Delete(Media{}, "EntityId = ?", id)
+	mutex.Lock()
+	defer mutex.Unlock()
+
+	return db.st.Delete(Media{}, "EntityId = ?", id)
 }

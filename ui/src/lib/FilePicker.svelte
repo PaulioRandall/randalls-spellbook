@@ -1,7 +1,13 @@
 <script>
 	import Modal from '#lib/Modal.svelte'
 
-	let { folder = false, onPick } = $props()
+	const types = ['file', 'folder']
+
+	let { type = types[0], value = $bindable('') } = $props()
+
+	if (!types.includes(type)) {
+		throw new Error(`Unknown type: '${type}'`)
+	}
 
 	let modal = null
 	let dir = $state(null)
@@ -12,7 +18,7 @@
 	}
 
 	async function queryDir(path) {
-		dir = await AppRequest('FilePicker.ListFilesInDir', path) //
+		dir = await AppRequest('ListFilesInDir', path) //
 			.catch(console.error)
 	}
 
@@ -26,12 +32,12 @@
 
 	function selectFile() {
 		modal.close()
-		onPick(this.AbsPath)
+		value = this.AbsPath
 	}
 
 	function selectDir() {
 		modal.close()
-		onPick(this.AbsPath)
+		value = this.AbsPath
 	}
 
 	function cancel() {
@@ -75,9 +81,9 @@
 		<div class="dir-entries">
 			{#if !dir}
 				<!-- Show nothing! -->
-			{:else if folder}
+			{:else if type === 'folder'}
 				{@render forFolderPicking(dir.Entries)}
-			{:else}
+			{:else if type === 'file'}
 				{@render forFilePicking(dir.Entries)}
 			{/if}
 		</div>

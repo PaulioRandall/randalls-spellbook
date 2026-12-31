@@ -1,0 +1,375 @@
+@font-face {
+	font-family: 'Nunito';
+	src: url('/fonts/nunito/Nunito-VariableFont_wght.ttf') format('truetype');
+}
+
+:root {
+	/* Colour by name */
+	--color-white: #ffffff;
+	--color-light-grey: #e0e0e0;
+	--color-grey: #808080;
+	--color-dark-grey: #505050;
+	--color-black: #000000;
+
+	/* Colour by number */
+	--color-1: var(--color-white);
+	--color-2: var(--color-light-grey);
+	--color-3: var(--color-grey);
+	--color-4: var(--color-dark-grey);
+	--color-5: var(--color-black);
+
+	/* Border */
+	--border-0: 0 solid transparent;
+	--border-1: 1px solid var(--color-5);
+	--border-blur: 1px solid var(--color-2);
+
+	/* Spacing */
+	--space-0_5: 0.5rem;
+	--space-1: 1rem;
+	--space-2: 2rem;
+	--space-2_5: 2.5rem;
+
+	/* Font family */
+	--font-family-nunito: Nunito, sans-serif, Helvetica, Verdana;
+
+	/* Font size */
+	--font-size-xs: clamp(0.6rem, calc(0.58rem + 0.09vw), 0.67rem);
+	--font-size-sm: clamp(0.75rem, calc(0.71rem + 0.18vw), 0.89rem);
+	--font-size-md: clamp(0.94rem, calc(0.88rem + 0.31vw), 1.19rem);
+	--font-size-lg: clamp(1.17rem, calc(1.07rem + 0.51vw), 1.58rem);
+	--font-size-xl: clamp(1.47rem, calc(1.3rem + 0.81vw), 2.11rem);
+	--font-size-2xl: clamp(1.83rem, calc(1.59rem + 1.23vw), 2.81rem);
+	--font-size-3xl: clamp(2.29rem, calc(1.92rem + 1.83vw), 3.75rem);
+	--font-size-4xl: clamp(2.86rem, calc(2.33rem + 2.67vw), 5rem);
+	--font-size-5xl: clamp(3.58rem, calc(2.8rem + 3.86vw), 6.66rem);
+}
+
+*,
+:before,
+:after {
+	box-sizing: border-box;
+	border: var(--border-0);
+	margin: 0;
+	padding: 0;
+}
+
+body {
+	background: var(--color-1);
+	color: var(--color-5);
+	font-size: var(--font-size-md);
+	font-family: var(--font-family-nunito);
+
+	text-size-adjust: 100%;
+	tab-size: 2;
+}
+
+.mono-flex-grow {
+	flex-grow: 1;
+}
+
+.mono-flex-shrink {
+	flex-shrink: 1;
+}
+
+.mono-flex-wrap {
+	flex-wrap: wrap;
+}
+
+/* --- Margin --- */
+
+.mono-margin-0_5 {
+	margin: var(--space-0_5);
+}
+
+.mono-margin-1 {
+	margin: var(--space-1);
+}
+
+.mono-margin-left-0_5 {
+	margin-left: var(--space-0_5);
+}
+
+.mono-margin-right-0_5 {
+	margin-right: var(--space-0_5);
+}
+
+.mono-margin-top-0_5 {
+	margin-top: var(--space-0_5);
+}
+
+.mono-margin-bottom-0_5 {
+	margin-bottom: var(--space-0_5);
+}
+
+.mono-margin-left-1 {
+	margin-left: var(--space-1);
+}
+
+.mono-margin-right-1 {
+	margin-right: var(--space-1);
+}
+
+.mono-margin-top-1 {
+	margin-top: var(--space-1);
+}
+
+.mono-margin-bottom-1 {
+	margin-bottom: var(--space-1);
+}
+
+/* --- Padding --- */
+
+.mono-pad-0_5 {
+	padding: var(--space-0_5);
+}
+
+.mono-pad-left-0_5 {
+	padding-left: var(--space-0_5);
+}
+
+.mono-pad-right-0_5 {
+	padding-right: var(--space-0_5);
+}
+
+.mono-pad-top-0_5 {
+	padding-top: var(--space-0_5);
+}
+
+.mono-pad-bottom-0_5 {
+	padding-bottom: var(--space-0_5);
+}
+
+.mono-pad-1 {
+	padding: var(--space-1);
+}
+
+.mono-pad-left-1 {
+	padding-left: var(--space-1);
+}
+
+.mono-pad-right-1 {
+	padding-right: var(--space-1);
+}
+
+.mono-pad-top-1 {
+	padding-top: var(--space-1);
+}
+
+.mono-pad-bottom-1 {
+	padding-bottom: var(--space-1);
+}
+
+.mono-pad-2 {
+	padding: var(--space-2);
+}
+
+.mono-pad-left-2 {
+	padding-left: var(--space-2);
+}
+
+.mono-pad-right-2 {
+	padding-right: var(--space-2);
+}
+
+.mono-pad-top-2 {
+	padding-top: var(--space-2);
+}
+
+.mono-pad-bottom-2 {
+	padding-bottom: var(--space-2);
+}
+
+/* --- Gap --- */
+
+.mono-gap-row-0_5 {
+	row-gap: var(--space-0_5);
+}
+
+.mono-gap-row-1 {
+	row-gap: var(--space-1);
+}
+
+.mono-gap-row-2 {
+	row-gap: var(--space-2);
+}
+
+.mono-gap-col-0_5 {
+	column-gap: var(--space-0_5);
+}
+
+.mono-gap-col-1 {
+	column-gap: var(--space-1);
+}
+
+.mono-gap-col-2 {
+	column-gap: var(--space-2);
+}
+
+/* --- Justify --- */
+
+.mono-justify-space-between {
+	justify-content: space-between;
+}
+
+.mono-justify-space-around {
+	justify-content: space-around;
+}
+
+.mono-justify-space-evenly {
+	justify-content: space-evenly;
+}
+
+.mono-justify-center {
+	justify-content: center;
+}
+
+.mono-justify-left {
+	justify-content: flex-start;
+}
+
+.mono-justify-right {
+	justify-content: flex-end;
+}
+
+/* --- Align --- */
+
+.mono-align-baseline {
+	align-items: baseline;
+}
+
+.mono-align-center {
+	align-items: center;
+}
+
+.mono-align-left {
+	align-items: flex-start;
+}
+
+.mono-align-right {
+	align-items: flex-end;
+}
+
+/* --- Text align --- */
+
+.mono-text-align-left {
+	text-align: left;
+}
+
+.mono-text-align-right {
+	text-align: right;
+}
+
+.mono-text-align-center {
+	text-align: center;
+}
+
+.mono-text-align-justify {
+	text-align: justify;
+}
+
+.mono-text-indent {
+	text-indent: var(--space-2);
+}
+
+/* --- Border --- */
+
+.mono-border-0 {
+	border: var(--border-0);
+}
+
+.mono-border-1 {
+	border: var(--border-1);
+}
+
+/* --- Width & Height --- */
+
+.mono-fit-view-0 {
+	min-width: 100vw;
+	max-width: 100vw;
+	min-height: 100vh;
+	max-height: 100vh;
+}
+
+.mono-fit-view-1 {
+	min-width: calc(100vw - var(--space-1));
+	max-width: calc(100vw - var(--space-1));
+	min-height: calc(100vh - var(--space-1));
+	max-height: calc(100vh - var(--space-1));
+}
+
+.mono-fit-view-2 {
+	min-width: calc(100vw - var(--space-2));
+	max-width: calc(100vw - var(--space-2));
+	min-height: calc(100vh - var(--space-2));
+	max-height: calc(100vh - var(--space-2));
+}
+
+.mono-min-view-width-0 {
+	min-width: 100vw;
+}
+
+.mono-max-view-width-0 {
+	max-width: 100vw;
+}
+
+.mono-min-view-height-0 {
+	min-height: 100vh;
+}
+
+.mono-max-view-height-0 {
+	max-height: 100vh;
+}
+
+.mono-min-view-width-1 {
+	min-width: calc(100vw - var(--space-1));
+}
+
+.mono-max-view-width-1 {
+	max-width: calc(100vw - var(--space-1));
+}
+
+.mono-min-view-height-1 {
+	min-height: calc(100vh - var(--space-1));
+}
+
+.mono-max-view-height-1 {
+	max-height: calc(100vh - var(--space-1));
+}
+
+.mono-min-view-width-2 {
+	min-width: calc(100vw - var(--space-2));
+}
+
+.mono-max-view-width-2 {
+	max-width: calc(100vw - var(--space-2));
+}
+
+.mono-min-view-height-2 {
+	min-height: calc(100vh - var(--space-2));
+}
+
+.mono-max-view-height-2 {
+	max-height: calc(100vh - var(--space-2));
+}
+
+/* --- Position --- */
+
+.mono-position-relative {
+	position: relative;
+}
+
+.mono-position-absolute {
+	position: absolute;
+	top: 0;
+	left: 0;
+}
+
+/* --- Shadow --- */
+
+.mono-shadow-enabled:enabled {
+	box-shadow: 0 0 3px 2px var(--color-3);
+}
+
+.mono-shadow-enabled-focus:enabled {
+	box-shadow: inset 0 0 3px 2px var(--color-4);
+}

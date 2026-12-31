@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	. "github.com/PaulioRandall/sourcery-go"
 )
 
 type DirEntries struct {
@@ -18,6 +20,19 @@ type DirEntry struct {
 	IsDir   bool
 	AbsPath string
 	Name    string
+}
+
+func init() {
+	AppRespond("PathSeparator", PathSeparator)
+	AppRespond("DoesFileExist", DoesFileExist)
+	AppRespond("ListFilesInDir", ListFilesInDir)
+}
+
+// PathSeparator returns the platform's path separator
+// character so frontend can ensure paths are formatted
+// well.
+func PathSeparator() string {
+	return string(os.PathSeparator)
 }
 
 // DoesFileExist returns true if the passed path is a file

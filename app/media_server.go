@@ -5,10 +5,14 @@ import (
 	"net/http"
 	"os"
 
-	. "github.com/PaulioRandall/randalls-spellbook/pkg/sourcery"
+	. "github.com/PaulioRandall/sourcery-go"
 )
 
 type Res = http.ResponseWriter
+
+func init() {
+	AppServerFunc("/media/", ServeMedia)
+}
 
 func ServeMedia(w Res, r *http.Request) {
 	entityId := r.URL.Query().Get("entity_id")
