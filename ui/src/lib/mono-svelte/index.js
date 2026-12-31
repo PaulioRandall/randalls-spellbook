@@ -1,5 +1,7 @@
 export { default as Page } from './Page.svelte'
 
+export { default as Box } from './Box.svelte'
+
 export { default as Row } from './Row.svelte'
 export { default as Col } from './Col.svelte'
 

@@ -1,6 +1,6 @@
 <script>
 	import { goto } from '$app/navigation'
-	import { Col, Button } from '#mono-svelte'
+	import { Box, Button } from '#mono-svelte'
 	import FilePicker from '#lib/FilePicker.svelte'
 
 	let openProjectFilePicker = null
@@ -30,9 +30,9 @@
 </script>
 
 <main>
-	<Col justifyCenter alignCenter fitView0 gap1>
+	<Box col fitView center gap1 pad2>
 		<Button onclick={selectNewProjectFile}>New Project</Button>
 		<Button onclick={selectExistingProjectFile}>Open Project</Button>
-	</Col>
+	</Box>
 	<FilePicker bind:this={openProjectFilePicker} bind:value={path} />
 </main>

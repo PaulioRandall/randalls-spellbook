@@ -40,7 +40,7 @@
 </script>
 
 <main>
-	<Col pad2 gap2>
+	<Col gap2 fitView2>
 		<FileInput type="folder" bind:value={folder} />
 
 		<TextInput bind:value={filename} />
